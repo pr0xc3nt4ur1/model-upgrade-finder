@@ -1,6 +1,7 @@
 {
   "name": "model-upgrade",
   "version": "0.1.0",
+  "license": "MIT",
   "description": "Interactive terminal app: find a newer LLM that beats yours on Artificial Analysis and CursorBench at about the same cost.",
   "type": "module",
   "bin": {

@@ -17,6 +17,16 @@ cd model-upgrade-cli && npm link
 
 For live CursorBench figures also run `npm i playwright && npx playwright install chromium` there. Without it the check still runs, on saved CursorBench figures.
 
+## Start with the help
+
+Run this first to see everything the tool can do, with every command and flag:
+
+```bash
+model-upgrade --help
+```
+
+It lists the commands an agent uses (`check`, `models`, `refresh`, `roles`) and the interactive app the user opens themselves (`model-upgrade` with no arguments). Treat `--help` as the source of truth: if a flag below is missing from it, the installed version is older, so use what `--help` shows.
+
 ## Run it
 
 ```bash
