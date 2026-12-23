@@ -1,0 +1,12 @@
+# dependencies and build output
+node_modules/
+model-upgrade-web/dist/
+model-upgrade-web/.data/
+
+# your own saved roles (start from model-upgrade-cli/model-upgrade.config.example.json)
+model-upgrade.config.json
+
+# local tool settings and recording leftovers
+.claude/
+docs/media/.frames-*/
+.DS_Store

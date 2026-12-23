@@ -1,0 +1,15 @@
+{
+  "roles": {
+    "orchestrator": "Claude Opus 5.5 · low",
+    "reviewer": "Claude Sonnet 5.5 · medium",
+    "coder": "Claude Sonnet 5.5 · high"
+  },
+  "defaults": {
+    "cap": 10,
+    "minGain": 0,
+    "rankBy": "both",
+    "vendors": "AO",
+    "capabilityWeight": 0.7,
+    "aaWeight": 0.5
+  }
+}

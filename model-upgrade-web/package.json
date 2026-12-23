@@ -1,0 +1,16 @@
+{
+  "name": "model-upgrade-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Model upgrade finder: local web app. Ranks newer LLMs that beat yours on Artificial Analysis and CursorBench at about the same cost. Zero dependencies (Node 26 runs TypeScript natively).",
+  "type": "module",
+  "engines": {
+    "node": ">=23.6"
+  },
+  "scripts": {
+    "dev": "node --watch-path=server server/index.ts --dev",
+    "build": "node scripts/build.ts",
+    "start": "node server/index.ts",
+    "test": "node --test \"test/**/*.test.ts\""
+  }
+}

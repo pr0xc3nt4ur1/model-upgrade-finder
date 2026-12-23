@@ -1,0 +1,488 @@
+{
+ "schema": 1,
+ "fetchedAt": "2026-12-23T14:45:31.166Z",
+ "sample": false,
+ "sources": {
+  "aa": {
+   "label": "Artificial Analysis",
+   "url": "https://artificialanalysis.ai/models",
+   "fetchedAt": "2026-12-23T14:45:28.434Z"
+  },
+  "cb": {
+   "label": "CursorBench",
+   "url": "https://cursor.com/cursorbench",
+   "fetchedAt": "2026-12-23T14:45:31.166Z",
+   "version": "4.1"
+  }
+ },
+ "models": [
+  {
+   "name": "Claude Opus 5.6 · low",
+   "vendor": "A",
+   "aa": {
+    "score": 59,
+    "cost": 1.44
+   },
+   "cb": {
+    "score": 58.9,
+    "cost": 2.27
+   }
+  },
+  {
+   "name": "Claude Opus 5.6 · medium",
+   "vendor": "A",
+   "aa": {
+    "score": 59,
+    "cost": 1.62
+   },
+   "cb": {
+    "score": 58.6,
+    "cost": 2.56
+   }
+  },
+  {
+   "name": "Claude Opus 5.6 · high",
+   "vendor": "A",
+   "aa": {
+    "score": 61,
+    "cost": 2.2
+   },
+   "cb": {
+    "score": 61,
+    "cost": 3.25
+   }
+  },
+  {
+   "name": "Claude Opus 5.6 · xhigh",
+   "vendor": "A",
+   "aa": {
+    "score": 62,
+    "cost": 3.48
+   },
+   "cb": {
+    "score": 60.9,
+    "cost": 4.62
+   }
+  },
+  {
+   "name": "Claude Opus 5.6 · max",
+   "vendor": "A",
+   "aa": {
+    "score": 64.8,
+    "cost": 11.56
+   },
+   "cb": {
+    "score": 63.9,
+    "cost": 15.62
+   }
+  },
+  {
+   "name": "Claude Sonnet 5.6 · low",
+   "vendor": "A",
+   "aa": {
+    "score": 46,
+    "cost": 0.56
+   },
+   "cb": {
+    "score": 48.5,
+    "cost": 0.72
+   }
+  },
+  {
+   "name": "Claude Sonnet 5.6 · medium",
+   "vendor": "A",
+   "aa": {
+    "score": 49,
+    "cost": 0.74
+   },
+   "cb": {
+    "score": 51.1,
+    "cost": 0.92
+   }
+  },
+  {
+   "name": "Claude Sonnet 5.6 · high",
+   "vendor": "A",
+   "aa": {
+    "score": 54,
+    "cost": 1.42
+   },
+   "cb": {
+    "score": 53.7,
+    "cost": 1.57
+   }
+  },
+  {
+   "name": "Claude Sonnet 5.6 · xhigh",
+   "vendor": "A",
+   "aa": {
+    "score": 57,
+    "cost": 2.83
+   },
+   "cb": {
+    "score": 57,
+    "cost": 2.57
+   }
+  },
+  {
+   "name": "Claude Sonnet 5.6 · max",
+   "vendor": "A",
+   "aa": {
+    "score": 59.1,
+    "cost": 7.89
+   },
+   "cb": {
+    "score": 58.9,
+    "cost": 6.24
+   }
+  },
+  {
+   "name": "Claude Opus 5.5 · low",
+   "vendor": "A",
+   "aa": {
+    "score": 32,
+    "cost": 1.16
+   },
+   "cb": {
+    "score": 42.7,
+    "cost": 1.43
+   }
+  },
+  {
+   "name": "Claude Opus 5.5 · medium",
+   "vendor": "A",
+   "aa": {
+    "score": 45,
+    "cost": 2.91
+   },
+   "cb": {
+    "score": 50,
+    "cost": 2.85
+   }
+  },
+  {
+   "name": "Claude Opus 5.5 · high",
+   "vendor": "A",
+   "aa": {
+    "score": 48,
+    "cost": 5
+   },
+   "cb": {
+    "score": 54.5,
+    "cost": 3.87
+   }
+  },
+  {
+   "name": "Claude Opus 5.5 · xhigh",
+   "vendor": "A",
+   "aa": {
+    "score": 54,
+    "cost": 7.6
+   },
+   "cb": {
+    "score": 56.7,
+    "cost": 6.54
+   }
+  },
+  {
+   "name": "Claude Opus 5.5 · max",
+   "vendor": "A",
+   "aa": {
+    "score": 55,
+    "cost": 10
+   },
+   "cb": {
+    "score": 58.1,
+    "cost": 11.88
+   }
+  },
+  {
+   "name": "Claude Sonnet 5.5 · low",
+   "vendor": "A",
+   "aa": {
+    "score": 23,
+    "cost": 0.63
+   },
+   "cb": {
+    "score": 31.8,
+    "cost": 0.44
+   }
+  },
+  {
+   "name": "Claude Sonnet 5.5 · medium",
+   "vendor": "A",
+   "aa": {
+    "score": 28,
+    "cost": 0.94
+   },
+   "cb": {
+    "score": 34.3,
+    "cost": 0.63
+   }
+  },
+  {
+   "name": "Claude Sonnet 5.5 · high",
+   "vendor": "A",
+   "aa": {
+    "score": 38,
+    "cost": 1.98
+   },
+   "cb": {
+    "score": 43.8,
+    "cost": 1.41
+   }
+  },
+  {
+   "name": "Claude Sonnet 5.5 · xhigh",
+   "vendor": "A",
+   "aa": {
+    "score": 46,
+    "cost": 5.2
+   },
+   "cb": {
+    "score": 49.9,
+    "cost": 3.13
+   }
+  },
+  {
+   "name": "Claude Sonnet 5.5 · max",
+   "vendor": "A",
+   "aa": {
+    "score": 52,
+    "cost": 6.5
+   },
+   "cb": {
+    "score": 54.4,
+    "cost": 8.63
+   }
+  },
+  {
+   "name": "Claude Haiku 5.5 · max",
+   "vendor": "A",
+   "aa": {
+    "score": 34.1,
+    "cost": 2.28
+   },
+   "cb": {
+    "score": 48.4,
+    "cost": 1.14
+   }
+  },
+  {
+   "name": "Claude Fable 5.2 · max",
+   "vendor": "A",
+   "aa": {
+    "score": 61.6,
+    "cost": 32.63
+   },
+   "cb": {
+    "score": 61.3,
+    "cost": 48.11
+   }
+  },
+  {
+   "name": "GPT-6.3 Astra · low",
+   "vendor": "O",
+   "aa": {
+    "score": 41,
+    "cost": 0.45
+   },
+   "cb": {
+    "score": 44.5,
+    "cost": 0.71
+   }
+  },
+  {
+   "name": "GPT-6.3 Astra · high",
+   "vendor": "O",
+   "aa": null,
+   "cb": {
+    "score": 62.1,
+    "cost": 4.27
+   }
+  },
+  {
+   "name": "GPT-6.3 Astra · max",
+   "vendor": "O",
+   "aa": {
+    "score": 61.5,
+    "cost": 8.06
+   },
+   "cb": {
+    "score": 67.7,
+    "cost": 11.36
+   }
+  },
+  {
+   "name": "GPT-6.2 Sol · medium",
+   "vendor": "O",
+   "aa": {
+    "score": 48,
+    "cost": 0.47
+   },
+   "cb": {
+    "score": 50.5,
+    "cost": 0.79
+   }
+  },
+  {
+   "name": "GPT-6.2 Sol · high",
+   "vendor": "O",
+   "aa": {
+    "score": 51,
+    "cost": 0.66
+   },
+   "cb": {
+    "score": 53,
+    "cost": 1.06
+   }
+  },
+  {
+   "name": "GPT-6.2 Sol · xhigh",
+   "vendor": "O",
+   "aa": {
+    "score": 52,
+    "cost": 0.78
+   },
+   "cb": {
+    "score": 53.8,
+    "cost": 1.23
+   }
+  },
+  {
+   "name": "GPT-6.2 Sol · max",
+   "vendor": "O",
+   "aa": {
+    "score": 53.8,
+    "cost": 1.14
+   },
+   "cb": {
+    "score": 57.3,
+    "cost": 1.67
+   }
+  },
+  {
+   "name": "GPT-6.1 Terra · high",
+   "vendor": "O",
+   "aa": {
+    "score": 36,
+    "cost": 0.3
+   },
+   "cb": {
+    "score": 46.7,
+    "cost": 0.55
+   }
+  },
+  {
+   "name": "GPT-6.1 Terra · xhigh",
+   "vendor": "O",
+   "aa": {
+    "score": 41,
+    "cost": 0.42
+   },
+   "cb": {
+    "score": 49.4,
+    "cost": 0.78
+   }
+  },
+  {
+   "name": "GPT-6.1 Terra · max",
+   "vendor": "O",
+   "aa": {
+    "score": 47,
+    "cost": 1.08
+   },
+   "cb": {
+    "score": 54.6,
+    "cost": 1.56
+   }
+  },
+  {
+   "name": "GPT-6 Luna · max",
+   "vendor": "O",
+   "aa": {
+    "score": 24.4,
+    "cost": 0.27
+   },
+   "cb": {
+    "score": 32.8,
+    "cost": 0.15
+   }
+  },
+  {
+   "name": "Gemini 4 Neon · xhigh",
+   "vendor": "X",
+   "aa": {
+    "score": 59.1,
+    "cost": 7.52
+   },
+   "cb": {
+    "score": 63.6,
+    "cost": 6.4
+   }
+  },
+  {
+   "name": "Gemini Helium · xhigh",
+   "vendor": "X",
+   "aa": {
+    "score": 54.8,
+    "cost": 3.8
+   },
+   "cb": {
+    "score": 57.4,
+    "cost": 2.01
+   }
+  },
+  {
+   "name": "MiniMax-M4 · max",
+   "vendor": "X",
+   "aa": {
+    "score": 42.7,
+    "cost": 1.91
+   },
+   "cb": null
+  },
+  {
+   "name": "Qwen4 Max",
+   "vendor": "X",
+   "aa": {
+    "score": 39.2,
+    "cost": 3.72
+   },
+   "cb": null
+  },
+  {
+   "name": "DeepSeek V4.1 Flash · max",
+   "vendor": "X",
+   "aa": {
+    "score": 38,
+    "cost": 0.97
+   },
+   "cb": null
+  },
+  {
+   "name": "Muse Ember 1.1 · max",
+   "vendor": "X",
+   "aa": {
+    "score": 37.1,
+    "cost": 0.09
+   },
+   "cb": {
+    "score": 47.1,
+    "cost": 0.06
+   }
+  },
+  {
+   "name": "Grok 4.7 · xhigh",
+   "vendor": "X",
+   "aa": {
+    "score": 34,
+    "cost": 14.89
+   },
+   "cb": {
+    "score": 48.6,
+    "cost": 10.19
+   }
+  }
+ ]
+}
