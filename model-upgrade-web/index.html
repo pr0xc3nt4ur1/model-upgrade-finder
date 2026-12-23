@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Model upgrade finder</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600&display=swap" />
+    <link rel="stylesheet" href="/src/styles.css" />
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%232350d8'/%3E%3Cpath d='M9 20l7-8 7 8' stroke='white' stroke-width='3' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <h1>Model upgrade finder</h1>
+        <p>Newer models that beat yours at about the same cost</p>
+      </div>
+      <div class="top-right">
+        <span id="fresh"></span>
+        <button id="refresh" class="btn-dark" type="button">Refresh data</button>
+      </div>
+    </header>
+    <p id="banner" class="banner" role="status" hidden></p>
+
+    <div class="layout">
+      <aside class="side" aria-label="Your model and limits">
+        <div class="picker">
+          <label for="model-q" class="ctl-h">Your current model</label>
+          <div class="picker-box">
+            <input id="model-q" type="search" autocomplete="off" spellcheck="false" placeholder="Type a model, e.g. opus 5.5 low"
+              role="combobox" aria-expanded="false" aria-controls="model-list" aria-autocomplete="list" />
+            <ul id="model-list" class="picker-list" role="listbox" hidden></ul>
+          </div>
+          <div id="selected" class="selected"></div>
+        </div>
+        <div class="roles" id="roles"></div>
+
+        <section class="ctl">
+          <h2 class="ctl-h">Max extra cost per task</h2>
+          <div class="pills pills-sm" role="group" aria-label="Cost cap">
+            <button class="pill" type="button" data-set="cap" data-val="0">Same or cheaper</button>
+            <button class="pill" type="button" data-set="cap" data-val="10">+10%</button>
+            <button class="pill" type="button" data-set="cap" data-val="25">+25%</button>
+            <button class="pill" type="button" data-set="cap" data-val="50">+50%</button>
+            <button class="pill" type="button" data-set="cap" data-val='"any"'>Any</button>
+          </div>
+          <input id="cap-range" class="range" type="range" min="-50" max="100" step="5" aria-label="Cost cap in percent, from 50% cheaper to 100% more" />
+          <div id="cap-card" class="cap-card"></div>
+        </section>
+
+        <section class="ctl">
+          <h2 class="ctl-h">Must gain at least</h2>
+          <div class="pills pills-sm" role="group" aria-label="Minimum gain">
+            <button class="pill" type="button" data-set="minGain" data-val="0">Any gain</button>
+            <button class="pill" type="button" data-set="minGain" data-val="3">+3 pts</button>
+            <button class="pill" type="button" data-set="minGain" data-val="5">+5 pts</button>
+            <button class="pill" type="button" data-set="minGain" data-val="10">+10 pts</button>
+          </div>
+        </section>
+
+        <section class="ctl">
+          <h2 class="ctl-h">Rank by</h2>
+          <div class="pills pills-sm" role="group" aria-label="Rank by">
+            <button class="pill" type="button" data-set="rankBy" data-val='"both"'>Both</button>
+            <button class="pill" type="button" data-set="rankBy" data-val='"aa"'>Artificial Analysis</button>
+            <button class="pill" type="button" data-set="rankBy" data-val='"cb"'>CursorBench</button>
+          </div>
+          <label class="slider">
+            <span class="slider-h">Capability vs savings</span>
+            <input id="w-range" class="range" type="range" min="0" max="100" step="10" />
+            <span class="slider-ends"><span id="w-left"></span><span id="w-right"></span></span>
+          </label>
+          <label class="slider" id="ws-wrap">
+            <span class="slider-h">Artificial Analysis vs CursorBench</span>
+            <input id="ws-range" class="range" type="range" min="0" max="100" step="10" />
+            <span class="slider-ends"><span id="ws-left"></span><span id="ws-right"></span></span>
+          </label>
+          <p id="rank-help" class="muted-sm"></p>
+          <button id="reset" class="link-btn" type="button">Reset to defaults</button>
+        </section>
+      </aside>
+
+      <main class="main">
+        <section class="block" aria-labelledby="top3-h">
+          <div class="block-head">
+            <div>
+              <h2 id="top3-h" class="h2">Top 3 replacements</h2>
+              <p id="top3-sub" class="sub"></p>
+            </div>
+            <div class="pills" role="group" aria-label="Which vendors to rank">
+              <button class="pill" type="button" data-set="scope" data-val='"AO"'>Anthropic + OpenAI</button>
+              <button class="pill" type="button" data-set="scope" data-val='"A"'>Anthropic</button>
+              <button class="pill" type="button" data-set="scope" data-val='"O"'>OpenAI</button>
+              <button class="pill" type="button" data-set="scope" data-val='"AOX"'>All</button>
+            </div>
+          </div>
+          <div id="podium" class="podium"></div>
+          <div id="best-line" class="best-line"></div>
+        </section>
+
+        <section class="block" aria-labelledby="chart-h">
+          <div id="chart-frame" class="chart-frame">
+            <div class="block-head">
+              <h2 id="chart-h" class="h3">Where you are, and where to move</h2>
+              <div class="pills" role="group" aria-label="Chart source">
+                <button class="pill" type="button" data-set="chart" data-val='"aa"'>Artificial Analysis</button>
+                <button class="pill" type="button" data-set="chart" data-val='"cb"'>CursorBench</button>
+              </div>
+            </div>
+            <div class="chart-bar">
+              <div class="legend">
+                <span><i class="dot" style="background:#cc785c"></i>Anthropic</span>
+                <span><i class="dot" style="background:#16181d"></i>OpenAI</span>
+                <span><i class="dot" style="background:#b8bcc4"></i>Others</span>
+                <span><i class="you-pill">You</i>Your model</span>
+                <span><i class="rank-dot">1</i>Rank</span>
+                <span id="cap-legend"><i class="cap-key"></i>Over your cost cap</span>
+              </div>
+              <div class="tools">
+                <button id="zoom-in" class="tool sq" type="button" aria-label="Zoom in" title="Zoom in">+</button>
+                <button id="zoom-out" class="tool sq" type="button" aria-label="Zoom out" title="Zoom out">−</button>
+                <button id="fit" class="tool" type="button">Fit to my options</button>
+                <button id="show-all" class="tool" type="button">Show all</button>
+                <button id="fullscreen" class="tool tool-dark" type="button" aria-pressed="false"></button>
+              </div>
+            </div>
+            <div id="chart-box" class="chart-box">
+              <svg id="chart" role="img" class="grab"></svg>
+              <div id="chart-note" class="chart-note" hidden></div>
+              <div id="chart-tip" class="tip" role="tooltip" hidden></div>
+            </div>
+            <p class="foot">Scroll or use + and − to zoom, drag to move, double-click to zoom in. Arrows go from your model to the best Anthropic and best OpenAI pick; blue numbers are ranks.</p>
+          </div>
+        </section>
+
+        <section class="block" aria-labelledby="rank-h">
+          <div class="block-head">
+            <div>
+              <h2 id="rank-h" class="h3">Full ranking</h2>
+              <p id="rank-sub" class="sub"></p>
+            </div>
+            <div class="pills" role="group" aria-label="Rows to show">
+              <button class="pill" type="button" data-set="showAll" data-val="false">Ranked only</button>
+              <button class="pill" type="button" data-set="showAll" data-val="true">Also show the rest <span id="rest-count"></span></button>
+            </div>
+          </div>
+          <div class="table-wrap">
+            <table class="t">
+              <colgroup>
+                <col style="width: 7%" /><col style="width: 24%" /><col style="width: 12.5%" /><col style="width: 12.5%" />
+                <col style="width: 12.5%" /><col style="width: 12.5%" /><col style="width: 19%" />
+              </colgroup>
+              <thead>
+                <tr>
+                  <th scope="col">Rank</th>
+                  <th scope="col">Model</th>
+                  <th scope="col">Intelligence Index</th>
+                  <th scope="col">AA cost / task</th>
+                  <th scope="col">CursorBench solved</th>
+                  <th scope="col">Cursor cost / task</th>
+                  <th scope="col" id="value-th">Value score</th>
+                </tr>
+              </thead>
+              <tbody id="rank-body"></tbody>
+            </table>
+          </div>
+          <p id="rank-foot" class="foot"></p>
+        </section>
+      </main>
+    </div>
+
+    <section class="gloss" aria-labelledby="gloss-h">
+      <div class="gloss-in">
+        <h2 id="gloss-h" class="h3">What every number means</h2>
+        <div class="gloss-grid">
+          <div class="gloss-item">
+            <h3>Intelligence Index</h3>
+            <span class="gloss-s">Artificial Analysis v5.1 · higher is better</span>
+            <p>A score out of 100: the average of 9 evaluations (AA-Briefcase, AutomationBench, Terminal-Bench 4.1, FrontierCode, AA-Omniscience, GDP.pdf, HLE-Diamond, FrontierPhysics, Terminal-Bench-Science). "+17 pts" means 17 more points on that 100-point scale.</p>
+          </div>
+          <div class="gloss-item">
+            <h3>AA cost per task</h3>
+            <span class="gloss-s">Artificial Analysis · lower is better</span>
+            <p>Average US dollars to run one Intelligence Index task at that effort level, counting input, reasoning, answer and cache tokens. It is the "Cost per Intelligence Index task" figure, not the price per million tokens.</p>
+          </div>
+          <div class="gloss-item">
+            <h3>CursorBench solved, and cost</h3>
+            <span class="gloss-s">Cursor · CursorBench 4.1</span>
+            <p>The share of Cursor's real coding-agent tasks the model completes. "+11 pts" means 11 percentage points more tasks solved, for example 40% to 51%. Cost is Cursor's average dollars per task.</p>
+          </div>
+          <div class="gloss-item">
+            <h3>How the ranking works</h3>
+            <span class="gloss-s">One ranking drives the top 3, the chart and the table</span>
+            <p>A model qualifies only if it scores higher than yours, by at least your minimum, and costs no more than your cap; with both sources it must pass on both. Value = capability gain % × capability weight + cost saving % × savings weight (default 70 / 30). With both sources, each part blends Artificial Analysis and CursorBench by your source weight (default 50 / 50). Highest value first; ties go to the cheaper model.</p>
+          </div>
+          <div class="gloss-item">
+            <h3>The formula</h3>
+            <span class="gloss-s">Per source, then blended</span>
+            <pre>gain %  = (theirs − yours) / yours × 100
+save %  = (1 − their cost / your cost) × 100
+G = ws·gain(AA) + (1−ws)·gain(Cursor)
+S = ws·save(AA) + (1−ws)·save(Cursor)
+value = w·G + (1−w)·S</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div id="toast-slot"></div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
