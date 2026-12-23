@@ -18,7 +18,10 @@ cd model-upgrade-cli
 node bin/model-upgrade.js        # opens the app
 npm link                         # optional: then just `model-upgrade`
 model-upgrade --role coder       # open with a saved role loaded
+model-upgrade --help             # every command and flag
 ```
+
+Inside the app, press **?** for the full list of keys.
 
 Best at 150×44 or larger. The layout adapts down to 80×24 (the chart moves behind a key on narrow screens).
 
