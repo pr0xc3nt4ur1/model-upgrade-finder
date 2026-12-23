@@ -9,7 +9,7 @@ for the same cost or less, ranked, with the exact points you gain and the cost d
 
 Benchmarks: [Artificial Analysis](https://artificialanalysis.ai) Intelligence Index and [CursorBench](https://cursor.com/cursorbench) · Vendors: Anthropic first, OpenAI second
 
-![Node ≥ 23.6](https://img.shields.io/badge/node-%E2%89%A5%2023.6-3c873a) ![Zero runtime dependencies](https://img.shields.io/badge/runtime%20deps-0-2350d8) ![TypeScript](https://img.shields.io/badge/TypeScript-no%20build%20step-3178c6)
+![Node ≥ 23.6](https://img.shields.io/badge/node-%E2%89%A5%2023.6-3c873a) ![Zero runtime dependencies](https://img.shields.io/badge/runtime%20deps-0-2350d8) ![TypeScript](https://img.shields.io/badge/TypeScript-no%20build%20step-3178c6) [![MIT license](https://img.shields.io/badge/license-MIT-555)](LICENSE)
 
 <img src="docs/media/tui-overview.gif" alt="The terminal app: the top 3 replacements for Claude Opus 5.5 low, a ranking table, and a score-versus-cost chart with arrows to the best picks" width="100%">
 
@@ -44,6 +44,7 @@ git clone <this-repo-url> model-upgrade-finder
 cd model-upgrade-finder/model-upgrade-cli
 npm link            # puts `model-upgrade` on your PATH (optional)
 model-upgrade       # or: node bin/model-upgrade.js
+model-upgrade --help   # every command and flag; press ? inside the app for keys
 ```
 
 The web app:
@@ -155,3 +156,7 @@ cd model-upgrade-web && npm test
 
 The GIFs are generated, not screen-captured by hand: [docs/record](docs/record/README.md) drives the real apps on a
 fixed data snapshot, so they can be re-recorded after any UI change with one command.
+
+## License
+
+[MIT](LICENSE)

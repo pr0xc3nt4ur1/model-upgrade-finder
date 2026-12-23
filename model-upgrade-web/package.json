@@ -1,6 +1,7 @@
 {
   "name": "model-upgrade-web",
   "version": "0.1.0",
+  "license": "MIT",
   "private": true,
   "description": "Model upgrade finder: local web app. Ranks newer LLMs that beat yours on Artificial Analysis and CursorBench at about the same cost. Zero dependencies (Node 26 runs TypeScript natively).",
   "type": "module",
