@@ -4,7 +4,7 @@ import { pan } from '../render/chart.ts';
 import { loadDataset, saveDataset } from '../data/store.ts';
 import { refresh } from '../data/refresh.ts';
 import { renderFrame } from './frame.ts';
-import { handleKey, type State } from './state.ts';
+import { handleKey, type State, chartKey } from './state.ts';
 
 const KEYMAP: Record<string, string> = {
   '\x1b[A': 'up', '\x1b[B': 'down', '\x1b[C': 'right', '\x1b[D': 'left',
@@ -40,7 +40,7 @@ export function handleMouse(st: State, screen: Screen, ev: MouseEv) {
   if (ev.kind === 'release') { st.drag = null; return; }
   if (ev.kind === 'drag') {
     const d = st.drag;
-    if (d) st.view = pan(d.view, st.chart, -(ev.x - d.sx) / Math.max(1, d.pw), (ev.y - d.sy) / Math.max(1, d.ph));
+    if (d) st.view = pan(d.view, chartKey(st), -(ev.x - d.sx) / Math.max(1, d.pw), (ev.y - d.sy) / Math.max(1, d.ph));
     return;
   }
   if (ev.kind === 'wheel') { screen.hit(ev.x, ev.y, 'wheel')?.wheel?.(ev); return; }

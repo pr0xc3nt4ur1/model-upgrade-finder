@@ -1,5 +1,5 @@
 import type { ChartKey, Entry, ModelRow, RankResult, Unranked } from '../lib/core.ts';
-import { chartPoint, inScope, overCap, pct, shortName } from '../lib/core.ts';
+import { chartPoint, inScope, overCap, pct, shownChart, shortName } from '../lib/core.ts';
 import type { UiState } from '../lib/state.ts';
 import { $, ACC, esc, fmtScore, reasonText, usd, VENDOR_COLOR } from '../lib/ui.ts';
 
@@ -143,7 +143,8 @@ export class ChartView {
     this.syncFsButton();
   }
 
-  update(models: ModelRow[], result: RankResult, s: UiState) {
+  update(models: ModelRow[], result: RankResult, ui: UiState) {
+    const s = { ...ui, chart: shownChart(ui.chart, result.baseline) };
     // the blend's points move with the AA vs CursorBench weight, so its window does too
     const weight = s.chart === 'blend' ? result.options.aaWeight : '';
     const key = `${s.chart}|${result.baseline.name}|${models.length}|${weight}`;

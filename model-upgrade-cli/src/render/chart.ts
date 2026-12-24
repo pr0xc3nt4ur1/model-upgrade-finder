@@ -1,4 +1,4 @@
-import { chartPoint, inScope, overCap, type ChartKey, type RankResult } from '../core/rank.ts';
+import { chartPoint, inScope, overCap, shownChart, type ChartKey, type RankResult } from '../core/rank.ts';
 import { shortName } from '../core/format.ts';
 import type { ModelRow } from '../data/types.ts';
 import type { MouseEv, Screen, Style } from './screen.ts';
@@ -77,8 +77,9 @@ export interface ChartCtx {
 
 export function drawChart(
   s: Screen, x: number, y: number, w: number, h: number,
-  models: ModelRow[], r: RankResult, k: ChartKey, view: View | null, t: Theme, focused: boolean, c: ChartCtx = {},
+  models: ModelRow[], r: RankResult, chart: ChartKey, view: View | null, t: Theme, focused: boolean, c: ChartCtx = {},
 ) {
+  const k = shownChart(chart, r.baseline);
   const V = view ?? homeView(models, r, k);
   const at = (m: ModelRow) => chartPoint(m, k, r.baseline, r.options.aaWeight);
   // short title on a narrow chart so the source tabs always fit in the top border
@@ -97,16 +98,15 @@ export function drawChart(
   };
   let tx = x + w - 2 - tabsW;
   if (tx > x + 2 + title.length + 3) {
-    const t1 = ' AA ', t2 = ' Cursor ';
+    const t3 = ' Blend ', t1 = ' AA ', t2 = ' Cursor ';
+    s.text(tx, y, t3, tab(t3, k === 'blend'));
+    if (c.onSource) s.region({ x: tx, y, w: t3.length, h: 1, id: 'chart:tab-blend', click: () => c.onSource!('blend') });
+    tx += t3.length + 1;
     s.text(tx, y, t1, tab(t1, k === 'aa'));
     if (c.onSource) s.region({ x: tx, y, w: t1.length, h: 1, id: 'chart:tab-aa', click: () => c.onSource!('aa') });
     tx += t1.length + 1;
     s.text(tx, y, t2, tab(t2, k === 'cb'));
     if (c.onSource) s.region({ x: tx, y, w: t2.length, h: 1, id: 'chart:tab-cb', click: () => c.onSource!('cb') });
-    tx += t2.length + 1;
-    const t3 = ' Blend ';
-    s.text(tx, y, t3, tab(t3, k === 'blend'));
-    if (c.onSource) s.region({ x: tx, y, w: t3.length, h: 1, id: 'chart:tab-blend', click: () => c.onSource!('blend') });
   }
   const bw = '[+] [−] [fit] [reset]'.length;
   if (w > bw + 18) {
