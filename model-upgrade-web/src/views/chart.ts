@@ -1,5 +1,5 @@
-import type { Entry, ModelRow, RankResult, SourceKey, Unranked } from '../lib/core.ts';
-import { inScope, shortName } from '../lib/core.ts';
+import type { ChartKey, Entry, ModelRow, RankResult, Unranked } from '../lib/core.ts';
+import { chartPoint, inScope, overCap, pct, shownChart, shortName } from '../lib/core.ts';
 import type { UiState } from '../lib/state.ts';
 import { $, ACC, esc, fmtScore, reasonText, usd, VENDOR_COLOR } from '../lib/ui.ts';
 
@@ -13,19 +13,23 @@ interface View {
 
 const M = { l: 54, r: 18, t: 14, b: 50 };
 const TICKS = [0.01, 0.02, 0.03, 0.05, 0.075, 0.1, 0.15, 0.2, 0.3, 0.4, 0.5, 0.75, 1, 1.5, 2, 3, 4, 5, 7.5, 10, 15, 20, 30, 40, 50, 75, 100];
+// The blend plots cost as a multiple of yours; its ticks read as a % change.
+const BLEND_TICKS = [0.01, 0.02, 0.05, 0.1, 0.25, 0.5, 0.75, 1, 1.5, 2, 3, 5, 11, 21, 51, 101];
+const changeLabel = (p: number) => (Math.round(p) === 0 ? 'same' : pct(p));
+type Point = { score: number; cost: number };
 const MIN_W = 0.08;
 const MIN_H = 3;
 const clamp = (x: number, a: number, b: number) => Math.min(Math.max(x, a), b);
 
-function fullView(models: ModelRow[], k: SourceKey): View {
-  const rs = models.map((m) => m[k]).filter((r) => r !== null);
-  if (!rs.length) return { x0: -1.5, x1: 1.6, y0: 0, y1: 100 };
+function fullView(points: (Point | null)[], k: ChartKey): View {
+  const rs = points.filter((r) => r !== null);
+  if (!rs.length) return k === 'blend' ? { x0: -1, x1: 1, y0: -50, y1: 50 } : { x0: -1.5, x1: 1.6, y0: 0, y1: 100 };
   const lx = rs.map((r) => Math.log10(r!.cost));
   const ys = rs.map((r) => r!.score);
   return {
     x0: Math.min(...lx) - 0.2,
     x1: Math.max(...lx) + 0.2,
-    y0: Math.max(0, Math.floor((Math.min(...ys) - 4) / 5) * 5),
+    y0: Math.max(k === 'blend' ? -100 : 0, Math.floor((Math.min(...ys) - 4) / 5) * 5),
     y1: Math.ceil((Math.max(...ys) + 4) / 5) * 5,
   };
 }
@@ -139,17 +143,25 @@ export class ChartView {
     this.syncFsButton();
   }
 
-  update(models: ModelRow[], result: RankResult, s: UiState) {
-    const key = `${s.chart}|${result.baseline.name}|${models.length}`;
+  update(models: ModelRow[], result: RankResult, ui: UiState) {
+    const s = { ...ui, chart: shownChart(ui.chart, result.baseline) };
+    // the blend's points move with the AA vs CursorBench weight, so its window does too
+    const weight = s.chart === 'blend' ? result.options.aaWeight : '';
+    const key = `${s.chart}|${result.baseline.name}|${models.length}|${weight}`;
     if (key !== this.key) {
       this.key = key;
       this.view = null;
-      this.F = fullView(models, s.chart);
+      this.F = fullView(models.map((m) => chartPoint(m, s.chart, result.baseline, result.options.aaWeight)), s.chart);
     }
     this.models = models;
     this.result = result;
     this.s = s;
     this.draw();
+  }
+
+  /** Where a model sits on the current chart (null = it has no data there). */
+  private at(m: ModelRow): Point | null {
+    return chartPoint(m, this.s!.chart, this.result!.baseline, this.result!.options.aaWeight);
   }
 
   private get big() {
@@ -176,12 +188,12 @@ export class ChartView {
   private fit() {
     const r = this.result, k = this.s?.chart;
     if (!r || !k) return;
-    const set = [r.baseline, ...r.ranked.slice(0, 6).map((e) => e.model)].filter((m) => m[k]);
+    const set = [r.baseline, ...r.ranked.slice(0, 6).map((e) => e.model)].filter((m) => this.at(m));
     if (set.length < 2) {
       this.view = null;
     } else {
-      const lx = set.map((m) => Math.log10(m[k]!.cost));
-      const ly = set.map((m) => m[k]!.score);
+      const lx = set.map((m) => Math.log10(this.at(m)!.cost));
+      const ly = set.map((m) => this.at(m)!.score);
       this.view = clampView({ x0: Math.min(...lx) - 0.15, x1: Math.max(...lx) + 0.15, y0: Math.min(...ly) - 4, y1: Math.max(...ly) + 4 }, this.F);
     }
     this.draw();
@@ -228,14 +240,22 @@ export class ChartView {
     if (!r || !s) return;
     const k = s.chart;
     const m = this.models.find((x) => x.name === name);
-    if (!m || !m[k]) return;
+    if (!m || !this.at(m)) return;
     this.hoverName = name;
     const V = this.cur();
-    const x = M.l + ((Math.log10(m[k]!.cost) - V.x0) / (V.x1 - V.x0)) * this.pw();
-    const y = M.t + this.ph() - ((m[k]!.score - V.y0) / (V.y1 - V.y0)) * this.ph();
+    const x = M.l + ((Math.log10(this.at(m)!.cost) - V.x0) / (V.x1 - V.x0)) * this.pw();
+    const y = M.t + this.ph() - ((this.at(m)!.score - V.y0) / (V.y1 - V.y0)) * this.ph();
     const e: Entry | undefined = r.ranked.find((x) => x.model.name === name);
     const u: Unranked | undefined = r.unranked.find((x) => x.model.name === name);
-    const score = k === 'aa' ? `Intelligence Index ${fmtScore(k, m[k]!.score)}` : `${fmtScore(k, m[k]!.score)} solved`;
+    const p = this.at(m)!;
+    let line: string;
+    if (k === 'blend') {
+      const cost = (src: 'aa' | 'cb') => changeLabel((m[src]!.cost / r.baseline[src]!.cost - 1) * 100);
+      line = `Blend: capability ${changeLabel(p.score)} · cost ${changeLabel((p.cost - 1) * 100)}</span><span class="tip-muted">Cost on AA ${cost('aa')} · on Cursor ${cost('cb')}`;
+    } else {
+      const score = k === 'aa' ? `Intelligence Index ${fmtScore(k, p.score)}` : `${fmtScore(k, p.score)} solved`;
+      line = `${score} · ${usd(p.cost)} per task`;
+    }
     const extra =
       name === r.baseline.name
         ? '<span class="tip-you">Your current model</span>'
@@ -244,7 +264,7 @@ export class ChartView {
           : u
             ? `<span class="tip-muted">${esc(reasonText(u))}</span>`
             : '';
-    this.tip.innerHTML = `<strong>${esc(m.name)}</strong><span>${score} · ${usd(m[k]!.cost)} per task</span>${extra}`;
+    this.tip.innerHTML = `<strong>${esc(m.name)}</strong><span>${line}</span>${extra}`;
     const left = x > this.W - 260;
     this.tip.style.left = left ? '' : `${x + 14}px`;
     this.tip.style.right = left ? `${this.W - x + 14}px` : '';
@@ -273,15 +293,19 @@ export class ChartView {
     const X = (cost: number) => M.l + ((Math.log10(cost) - V.x0) / (V.x1 - V.x0)) * pw;
     const Y = (score: number) => pb - ((score - V.y0) / (V.y1 - V.y0)) * ph;
 
-    const capCost = r.caps[k];
+    // Ranking by both, the cap is on the blended cost, so only the blend tab has a line (at your cost × the cap);
+    // ranking by one benchmark, only its own tab does. Dots are faded by the same rule the ranking uses.
+    const both = r.effectiveRank === 'both';
+    const capCost = k === 'blend' ? (both && s.cap !== 'any' ? 1 + s.cap / 100 : null) : both ? null : r.caps[k];
     const hasCap = capCost !== null && capCost !== Infinity;
-    const over = (m: ModelRow) => hasCap && m[k]!.cost > capCost! + 1e-9;
-    const shown = this.models.filter((m) => m[k] && m.name !== b.name && inScope(s.scope, m.vendor));
+    const over = (m: ModelRow) => overCap(m, r, k === 'blend' ? (r.effectiveRank === 'cb' ? 'cb' : 'aa') : k);
+    const at = (m: ModelRow) => this.at(m);
+    const shown = this.models.filter((m) => at(m) && m.name !== b.name && inScope(s.scope, m.vendor));
     const inView = (m: ModelRow) => {
-      const lx = Math.log10(m[k]!.cost), y = m[k]!.score;
+      const lx = Math.log10(at(m)!.cost), y = at(m)!.score;
       return lx >= V.x0 && lx <= V.x1 && y >= V.y0 && y <= V.y1;
     };
-    const top3 = r.ranked.slice(0, 3).filter((e) => e.model[k]);
+    const top3 = r.ranked.slice(0, 3).filter((e) => at(e.model));
     const top3Names = new Set(top3.map((e) => e.model.name));
     const visible = shown.filter(inView);
     const labels = visible.length <= 14 ? visible.filter((m) => !top3Names.has(m.name)) : [];
@@ -294,24 +318,30 @@ export class ChartView {
 
     // Grid and ticks.
     const yRange = V.y1 - V.y0;
-    let yStep = yRange > 30 ? 10 : yRange > 12 ? 5 : 2;
+    let yStep = k === 'blend' ? ([5, 10, 25, 50, 100, 200].find((n) => yRange / n <= 8) ?? 500) : yRange > 30 ? 10 : yRange > 12 ? 5 : 2;
     while ((ph / yRange) * yStep < 26) yStep *= 2;
     for (let v = Math.ceil(V.y0 / yStep) * yStep; v <= V.y1 + 1e-9; v += yStep) {
       out.push(`<line x1="${M.l}" x2="${M.l + pw}" y1="${Y(v)}" y2="${Y(v)}" stroke="#eceef1"/>`);
-      out.push(`<text x="${M.l - 8}" y="${Y(v) + 4}" text-anchor="end" class="tick">${k === 'aa' ? v : `${v}%`}</text>`);
+      out.push(`<text x="${M.l - 8}" y="${Y(v) + 4}" text-anchor="end" class="tick">${k === 'aa' ? v : k === 'blend' ? changeLabel(v) : `${v}%`}</text>`);
     }
-    let xTicks = TICKS.filter((c) => Math.log10(c) >= V.x0 - 1e-9 && Math.log10(c) <= V.x1 + 1e-9);
+    let xTicks = (k === 'blend' ? BLEND_TICKS : TICKS).filter((c) => Math.log10(c) >= V.x0 - 1e-9 && Math.log10(c) <= V.x1 + 1e-9);
     const maxX = Math.max(3, Math.floor(pw / 70));
     while (xTicks.length > maxX) xTicks = xTicks.filter((_, i) => i % 2 === 0);
     for (const c of xTicks) {
       out.push(`<line x1="${X(c)}" x2="${X(c)}" y1="${M.t}" y2="${pb}" stroke="#f2f3f5"/>`);
-      out.push(`<text x="${X(c)}" y="${pb + 18}" text-anchor="middle" class="tick">$${c}</text>`);
+      out.push(`<text x="${X(c)}" y="${pb + 18}" text-anchor="middle" class="tick">${k === 'blend' ? changeLabel((c - 1) * 100) : `$${c}`}</text>`);
     }
     out.push(`<rect x="${M.l}" y="${M.t}" width="${pw}" height="${ph}" fill="none" stroke="#e3e5e9"/>`);
 
     out.push('<g clip-path="url(#plot-clip)">');
+    const bR = at(b);
+    // On the blend, two guide lines through your model: up and left of them is better and cheaper.
+    if (k === 'blend' && bR) {
+      out.push(`<line x1="${X(1)}" x2="${X(1)}" y1="${M.t}" y2="${pb}" stroke="#9aa0ac" stroke-dasharray="3 4"/>`);
+      out.push(`<line x1="${M.l}" x2="${M.l + pw}" y1="${Y(0)}" y2="${Y(0)}" stroke="#9aa0ac" stroke-dasharray="3 4"/>`);
+      out.push(`<text x="${M.l + 8}" y="${M.t + 16}" class="cap-text">↖ better and cheaper than yours</text>`);
+    }
     // Cost cap: dashed line, shaded area beyond it.
-    const bR = b[k];
     const showCap = !!bR && hasCap;
     if (showCap) {
       const capX = X(capCost!);
@@ -320,17 +350,17 @@ export class ChartView {
         const leftText = capX > M.l + pw - 120;
         out.push(`<rect x="${sx}" y="${M.t}" width="${M.l + pw - sx}" height="${ph}" fill="#f3f4f6"/>`);
         out.push(`<line x1="${capX}" x2="${capX}" y1="${M.t}" y2="${pb}" stroke="#5b6170" stroke-width="1.5" stroke-dasharray="6 4"/>`);
-        out.push(`<text x="${leftText ? capX - 6 : capX + 6}" y="${M.t + 16}" text-anchor="${leftText ? 'end' : 'start'}" class="cap-text">Cost cap ${usd(capCost!)}</text>`);
+        out.push(`<text x="${leftText ? capX - 6 : capX + 6}" y="${M.t + 16}" text-anchor="${leftText ? 'end' : 'start'}" class="cap-text">Cost cap ${k === 'blend' ? changeLabel((capCost! - 1) * 100) : usd(capCost!)}</text>`);
       }
     }
-    this.capLegend.hidden = !showCap;
+    this.capLegend.hidden = !showCap && !shown.some(over);
 
     for (const m of shown) {
       const hov = this.hoverName === m.name;
-      out.push(`<circle data-name="${esc(m.name)}" cx="${X(m[k]!.cost)}" cy="${Y(m[k]!.score)}" r="${hov ? 8 : 6}" fill="${VENDOR_COLOR[m.vendor]}" stroke="#fff" stroke-width="1.5" opacity="${over(m) ? 0.25 : 1}"/>`);
+      out.push(`<circle data-name="${esc(m.name)}" cx="${X(at(m)!.cost)}" cy="${Y(at(m)!.score)}" r="${hov ? 8 : 6}" fill="${VENDOR_COLOR[m.vendor]}" stroke="#fff" stroke-width="1.5" opacity="${over(m) ? 0.25 : 1}"/>`);
     }
     for (const m of labels) {
-      const x = X(m[k]!.cost), y = Y(m[k]!.score);
+      const x = X(at(m)!.cost), y = Y(at(m)!.score);
       const left = x > M.l + pw - 140;
       out.push(`<text x="${left ? x - 10 : x + 10}" y="${y + 4}" text-anchor="${left ? 'end' : 'start'}" class="pt-label">${esc(shortName(m.name))}</text>`);
     }
@@ -339,9 +369,9 @@ export class ChartView {
     const bx = bR ? X(bR.cost) : 0, by = bR ? Y(bR.score) : 0;
     if (bR) {
       for (const v of ['A', 'O'] as const) {
-        const e = r.ranked.find((x) => x.model.vendor === v && x.model[k]);
+        const e = r.ranked.find((x) => x.model.vendor === v && at(x.model));
         if (!e) continue;
-        const tx = X(e.model[k]!.cost), ty = Y(e.model[k]!.score);
+        const tx = X(at(e.model)!.cost), ty = Y(at(e.model)!.score);
         const dx = tx - bx, dy = ty - by, len = Math.hypot(dx, dy) || 1;
         if (len < 30) continue;
         out.push(`<line x1="${bx + (dx / len) * 14}" y1="${by + (dy / len) * 14}" x2="${tx - (dx / len) * 13}" y2="${ty - (dy / len) * 13}" stroke="${VENDOR_COLOR[v]}" stroke-width="2.5" marker-end="url(#arrow-${v})" pointer-events="none"/>`);
@@ -350,7 +380,7 @@ export class ChartView {
 
     // Rank 1-3 badges.
     for (const e of top3) {
-      const x = X(e.model[k]!.cost), y = Y(e.model[k]!.score);
+      const x = X(at(e.model)!.cost), y = Y(at(e.model)!.score);
       out.push(`<g data-name="${esc(e.model.name)}">
         <circle cx="${x}" cy="${y}" r="14" fill="${ACC}" opacity="0.15"/>
         <circle cx="${x}" cy="${y}" r="7" fill="${VENDOR_COLOR[e.model.vendor]}" stroke="#fff" stroke-width="2"/>
@@ -374,21 +404,25 @@ export class ChartView {
     }
     out.push('</g>');
 
-    out.push(`<text x="${M.l + pw / 2}" y="${H - 8}" text-anchor="middle" class="axis-title">Cost per task, USD (log scale)</text>`);
-    out.push(`<text x="14" y="${M.t + ph / 2}" transform="rotate(-90 14 ${M.t + ph / 2})" text-anchor="middle" class="axis-title">${k === 'aa' ? 'Intelligence Index (of 100)' : 'CursorBench tasks solved'}</text>`);
+    out.push(`<text x="${M.l + pw / 2}" y="${H - 8}" text-anchor="middle" class="axis-title">${k === 'blend' ? 'Cost per task compared with yours (blend of both benchmarks, log scale)' : 'Cost per task, USD (log scale)'}</text>`);
+    out.push(`<text x="14" y="${M.t + ph / 2}" transform="rotate(-90 14 ${M.t + ph / 2})" text-anchor="middle" class="axis-title">${k === 'aa' ? 'Intelligence Index (of 100)' : k === 'cb' ? 'CursorBench tasks solved' : 'Capability compared with yours'}</text>`);
 
     this.svg.setAttribute('width', String(W));
     this.svg.setAttribute('height', String(H));
     this.svg.setAttribute('viewBox', `0 0 ${W} ${H}`);
-    const kName = k === 'aa' ? 'Intelligence Index' : 'CursorBench solved';
+    const kName = k === 'aa' ? 'Intelligence Index' : k === 'cb' ? 'CursorBench solved' : 'blended capability change';
     this.svg.setAttribute(
       'aria-label',
-      `Scatter of ${kName} against cost per task. Your model: ${b.name}${bR ? `, ${fmtScore(k, bR.score)} at ${usd(bR.cost)}` : ', no data'}. First choice: ${r.ranked[0]?.model.name ?? 'none'}.`,
+      `Scatter of ${kName} against cost per task. Your model: ${b.name}${!bR ? ', no data' : k === 'blend' ? ', at the centre lines' : `, ${fmtScore(k, bR.score)} at ${usd(bR.cost)}`}. First choice: ${r.ranked[0]?.model.name ?? 'none'}.`,
     );
     this.svg.innerHTML = out.join('');
 
     this.note.hidden = !!bR;
-    if (!bR) this.note.textContent = `Your model has no ${k === 'aa' ? 'Artificial Analysis' : 'CursorBench'} data, so it is not on this chart.`;
+    if (!bR)
+      this.note.textContent =
+        k === 'blend'
+          ? 'The blend needs your model on both benchmarks, and it is missing from one. Use the other tabs.'
+          : `Your model has no ${k === 'aa' ? 'Artificial Analysis' : 'CursorBench'} data, so it is not on this chart.`;
     if (this.hoverName && !this.drag) this.showTip(this.hoverName);
   }
 }

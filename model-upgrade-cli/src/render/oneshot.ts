@@ -8,7 +8,7 @@ import type { Theme } from './theme.ts';
 import { CARD_H, decimals, drawCards, drawTablePlain, drawVendorLine, tableHeight } from './views.ts';
 
 /** Text report: header, top-3 cards, best per vendor, full ranking table (and optionally the chart). */
-export function renderOneShot(r: RankResult, data: Loaded, t: Theme, mode: ColorMode, width: number, o: { showAll: boolean; chart?: 'aa' | 'cb' }): string {
+export function renderOneShot(r: RankResult, data: Loaded, t: Theme, mode: ColorMode, width: number, o: { showAll: boolean; chart?: 'aa' | 'cb' | 'blend' }): string {
   const W = Math.max(80, width);
   const cardsH = W >= 105 ? CARD_H : CARD_H * 3;
   const chartH = o.chart ? 22 : 0;
@@ -26,7 +26,7 @@ export function renderOneShot(r: RankResult, data: Loaded, t: Theme, mode: Color
   const capT = (k: 'aa' | 'cb', lab: string) => (r.caps[k] === null ? `${lab} n/a` : r.caps[k] === Infinity ? `${lab} no cap` : `${lab} ≤ ${usd(r.caps[k]!)}`);
   const weights = r.effectiveRank === 'both' ? ` · AA ${pctW(op.aaWeight)} / Cursor ${pctW(1 - op.aaWeight)}` : '';
   const by = r.effectiveRank && r.effectiveRank !== op.rankBy ? `${RANK_LABEL[op.rankBy]} → ${RANK_LABEL[r.effectiveRank]}` : RANK_LABEL[op.rankBy];
-  s.text(0, 2, `Cost cap ${capLabel(op.cap)} (${capT('aa', 'AA')} · ${capT('cb', 'Cursor')})  ·  min gain ${op.minGain} pts  ·  rank by ${by}  ·  ${SCOPE_LABEL[op.scope]}`, { fg: t.muted }, W);
+  s.text(0, 2, `Cost cap ${capLabel(op.cap)} (${r.effectiveRank === 'both' ? 'on blended cost' : `${capT('aa', 'AA')} · ${capT('cb', 'Cursor')}`})  ·  min gain ${op.minGain} pts  ·  rank by ${by}  ·  ${SCOPE_LABEL[op.scope]}`, { fg: t.muted }, W);
   s.text(0, 3, `Value = ${pctW(op.capabilityWeight)} capability gain + ${pctW(1 - op.capabilityWeight)} cost saving${weights}`, { fg: t.muted }, W);
   let y = 4;
   if (r.notice) { s.text(0, y, `ⓘ ${r.notice}`, { fg: t.accent, bold: true }, W); y++; }
