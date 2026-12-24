@@ -4,7 +4,7 @@
  * onto one canonical "model + effort" key. It never guesses: names that do not map to exactly
  * one catalog model are returned as unmatched.
  */
-export const EFFORTS = ['minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const;
+export const EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const;
 export type Effort = (typeof EFFORTS)[number];
 
 const NOISE = new Set(['claude', 'anthropic', 'openai', 'google', 'reasoning', 'effort', 'model', 'thinking', 'the']);
@@ -13,6 +13,7 @@ function clean(raw: string): string {
   return raw
     .toLowerCase()
     .replace(/extra[\s-]*high|x[\s-]high|very[\s-]high/g, 'xhigh')
+    .replace(/non[\s-]*reasoning/g, 'none')
     .replace(/\bmaximum\b/g, 'max')
     .replace(/\bmed\b/g, 'medium')
     .replace(/\bminimum\b|\bmin\b/g, 'minimal')
@@ -61,8 +62,12 @@ export interface MatchResult {
 export class NameIndex {
   private byKey = new Map<string, string>();
   constructor(catalogNames: string[], aliases: Record<string, string> = {}) {
-    for (const n of catalogNames) this.byKey.set(catalogKey(n).key, n);
+    for (const n of catalogNames) this.add(n);
     for (const [alias, canonical] of Object.entries(aliases)) for (const k of candidateKeys(alias)) this.byKey.set(k.key, canonical);
+  }
+  /** Adds a catalog name (used when refresh adds a model it had not seen before). */
+  add(name: string): void {
+    this.byKey.set(catalogKey(name).key, name);
   }
   /** Canonical name or an explanation of why not. */
   lookup(raw: string): { name: string } | { why: string } {
@@ -85,4 +90,49 @@ export class NameIndex {
     }
     return { matched, unmatched };
   }
+}
+
+/** Effort spellings the sources use, mapped to the canonical effort. */
+const EFFORT_WORDS: [RegExp, Effort][] = [
+  [/^(extra[\s-]*high|x[\s-]?high|very[\s-]high)$/i, 'xhigh'],
+  [/^(max|maximum)$/i, 'max'],
+  [/^(minimal|minimum|min)$/i, 'minimal'],
+  [/^(medium|med)$/i, 'medium'],
+  [/^(none|non[\s-]*reasoning)$/i, 'none'],
+  [/^low$/i, 'low'],
+  [/^high$/i, 'high'],
+];
+function effortWord(w: string): Effort | null {
+  const t = w.trim();
+  for (const [re, e] of EFFORT_WORDS) if (re.test(t)) return e;
+  return null;
+}
+
+/**
+ * Catalog name for a source name the catalog does not know yet, e.g. "GPT-6.1 Terra Medium" ->
+ * "GPT-6.1 Terra · medium", "Muse Glimmer 1.5 (xhigh)" -> "Muse Glimmer 1.5 · xhigh", "Beam 1.0" -> "Beam 1.0".
+ * Returns null when the name cannot be read cleanly (anything left in brackets, or no letters).
+ */
+export function newModelName(raw: string): string | null {
+  let family = raw.replace(/\s+/g, ' ').trim();
+  let effort: Effort | null = null;
+  const paren = family.match(/^(.*?)\s*\(([^()]*)\)$/);
+  if (paren) {
+    effort = effortWord(paren[2]);
+    if (!effort) return null;
+    family = paren[1].trim();
+  } else {
+    const tail = family.match(/^(.*?)\s+(extra[\s-]*high|x[\s-]?high|very[\s-]high|maximum|max|minimal|minimum|none|low|medium|med|high)$/i);
+    if (tail) { effort = effortWord(tail[2]); family = tail[1].trim(); }
+  }
+  if (!family || !/[a-z]/i.test(family) || /[()[\]{}]/.test(family)) return null;
+  if (/^(opus|sonnet|haiku|fable|mythos)\b/i.test(family)) family = `Claude ${family}`;
+  return effort ? `${family} · ${effort}` : family;
+}
+
+/** Vendor from the model name: Claude models are Anthropic, GPT and o-series models are OpenAI. */
+export function inferVendor(name: string): 'A' | 'O' | 'X' {
+  if (/\b(claude|opus|sonnet|haiku|fable|mythos|anthropic)\b/i.test(name)) return 'A';
+  if (/\b(gpt|openai|o\d+)\b/i.test(name) || /^gpt-/i.test(name)) return 'O';
+  return 'X';
 }

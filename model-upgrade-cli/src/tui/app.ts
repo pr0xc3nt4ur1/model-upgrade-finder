@@ -113,7 +113,7 @@ export async function runTui(state: State, theme: Theme, opts: { dataFile?: stri
         saveDataset(dataset);
         state.data = loadDataset(opts.dataFile);
       }
-      const ok = reports.filter((r) => r.ok).map((r) => `${r.source.toUpperCase()} ${r.matched} matched`).join(', ');
+      const ok = reports.filter((r) => r.ok).map((r) => `${r.source.toUpperCase()} ${r.matched} matched${r.added.length ? ` + ${r.added.length} new` : ''}`).join(', ');
       const bad = failed.map((r) => `${r.source.toUpperCase()} failed: ${r.error}`).join('; ');
       const note = setup ? ' · CursorBench stays on sample figures (needs Playwright)' : '';
       state.status = changed

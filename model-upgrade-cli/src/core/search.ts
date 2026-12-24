@@ -4,7 +4,7 @@ import type { ModelRow } from '../data/types.ts';
 export const normQuery = (t: string) =>
   t.toLowerCase().replace(/claude|gpt-?|·|\(|\)|,/g, ' ').replace(/\s+/g, ' ').trim();
 
-const EFFORTS = ['minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
+const EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'];
 /** Short effort spellings people type. */
 const EFFORT_ALIAS: Record<string, string> = {
   lo: 'low', l: 'low', med: 'medium', mid: 'medium', m: 'medium', hi: 'high', h: 'high',
