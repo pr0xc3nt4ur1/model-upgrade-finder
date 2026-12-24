@@ -131,7 +131,7 @@ The details are in [DESIGN.md](model-upgrade-cli/DESIGN.md).
   ```bash
   cd model-upgrade-cli && npm i playwright && npx playwright install chromium
   ```
-- Source names that do not map cleanly to a known model and effort are reported as unmatched, never guessed.
+- Refresh reads every current model and effort on both sites and adds new ones on its own. Ambiguous names are reported as unmatched, never guessed.
 
 This project is not affiliated with Artificial Analysis, Cursor, Anthropic or OpenAI. Benchmark figures belong to
 their publishers; check their sites for terms of use and the latest numbers.

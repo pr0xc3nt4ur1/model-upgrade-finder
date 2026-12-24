@@ -70,7 +70,21 @@ test('merge: matched rows update, unlisted models and missing sources keep old v
   assert.match(reports[0].notes.at(-1)!, /kept their previous CB values/);
   assert.equal(dataset.sample, false);
   assert.equal(dataset.sources.aa.fetchedAt, SAMPLE_DATASET.sources.aa.fetchedAt);
-  assert.deepEqual(reports[0].unmatched.map((u) => u.raw), ['Mystery 1']);
+  assert.deepEqual(reports[0].added, ['Mystery 1']);
+  assert.deepEqual(reports[0].unmatched, []);
+});
+
+test('merge: an effort the catalog lacks is added, and both sources land on the same row', () => {
+  const at = '2026-12-24T00:00:00Z';
+  const { dataset, reports } = merge(SAMPLE_DATASET, {
+    aa: { source: 'aa', url: 'u', fetchedAt: at, rows: [{ raw: 'GPT-6.1 Terra (low)', score: 25, cost: 0.08 }, { raw: 'GPT-6.1 Terra (non-reasoning)', score: 28, cost: 0.27 }], notes: [] },
+    cb: { source: 'cb', url: 'u', fetchedAt: at, rows: [{ raw: 'GPT-6.1 Terra Low', score: 34.9, cost: 0.17 }, { raw: 'GPT-6.1 Terra None', score: 32.5, cost: 0.39 }], notes: [] },
+  });
+  const low = dataset.models.filter((m) => m.name === 'GPT-6.1 Terra · low');
+  assert.equal(low.length, 1);
+  assert.deepEqual(low[0], { name: 'GPT-6.1 Terra · low', vendor: 'O', aa: { score: 25, cost: 0.08 }, cb: { score: 34.9, cost: 0.17 } });
+  assert.deepEqual(dataset.models.find((m) => m.name === 'GPT-6.1 Terra · none')!.cb, { score: 32.5, cost: 0.39 });
+  assert.equal(reports.flatMap((r) => r.added).length, 2);
 });
 
 test('store: falls back to the sample and says so', () => {

@@ -13,7 +13,7 @@ export const pct = (x: number) => {
   const r = Math.round(x);
   return `${r > 0 ? '+' : r < 0 ? MINUS : '±'}${Math.abs(r)}%`;
 };
-export const usd = (x: number) => (x === Infinity ? 'no cap' : `$${x.toFixed(2)}`);
+export const usd = (x: number) => (x === Infinity ? 'no cap' : `$${x.toFixed(x > 0 && x < 0.01 ? 3 : 2)}`);
 export const fmtScore = (k: 'aa' | 'cb', x: number) => (k === 'aa' ? num(x) : `${num(x)}%`);
 export const arrow = (a: string, b: string) => `${a} → ${b}`;
 export const value1 = (x: number) => (x < 0 ? MINUS : '') + Math.abs(x).toFixed(1);
