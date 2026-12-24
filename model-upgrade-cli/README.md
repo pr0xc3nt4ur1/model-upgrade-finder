@@ -141,8 +141,11 @@ The exact formulas are in [DESIGN.md](DESIGN.md).
   npm i playwright && npx playwright install chromium
   ```
   Without it, CursorBench stays on the last saved figures and the app says so.
-- Names a source lists that don't map to a known model and effort are reported as unmatched, never guessed. Real
-  matches go in `src/data/aliases.ts`.
+- **Every model, every effort.** Artificial Analysis only puts its chart's default models on the overview page, so
+  refresh also reads one page per current model family (about 60 MB; reused for an hour while an app stays open).
+- **New models appear on their own.** A name that reads cleanly as "model + effort" is added to the list. It has
+  figures only from the sources that list it. Ambiguous names are reported as unmatched, never guessed; fix those
+  in `src/data/aliases.ts`.
 
 ## One-shot commands
 

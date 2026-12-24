@@ -91,7 +91,8 @@ async function main() {
     for (const r of reports) {
       const name = r.source === 'aa' ? 'Artificial Analysis' : 'CursorBench';
       if (!r.ok) process.stdout.write(`✗ ${name}: ${r.error}\n`);
-      else process.stdout.write(`✓ ${name}: ${r.matched} models matched\n`);
+      else process.stdout.write(`✓ ${name}: ${r.matched} models matched${r.added.length ? `, ${r.added.length} new added` : ''}\n`);
+      for (const a of r.added) process.stdout.write(`    added: ${a}\n`);
       for (const n of r.notes) process.stdout.write(`    note: ${n}\n`);
       for (const u of r.unmatched) process.stdout.write(`    unmatched: "${u.raw}" (${u.why}); add it to src/data/aliases.ts if it is a known model\n`);
     }
@@ -140,7 +141,7 @@ async function main() {
     if (f.refresh) {
       try {
         const { dataset, reports, changed } = await refresh(data.dataset, { apiKey: process.env.AA_API_KEY });
-        const parts = reports.map((r) => `${r.source === 'aa' ? 'Artificial Analysis' : 'CursorBench'} ${r.ok ? `ok (${r.matched} models)` : `failed (${(r.error ?? "error").split('\n')[0]})`}`);
+        const parts = reports.map((r) => `${r.source === 'aa' ? 'Artificial Analysis' : 'CursorBench'} ${r.ok ? `ok (${r.matched} models${r.added.length ? `, ${r.added.length} new` : ''})` : `failed (${(r.error ?? "error").split('\n')[0]})`}`);
         if (changed) { saveDataset(dataset, f.data ?? cachePath()); loaded = loadDataset(f.data); }
         note = `${parts.join(' · ')}${changed ? '' : ' · nothing new, using saved data'}`;
       } catch (e) {
