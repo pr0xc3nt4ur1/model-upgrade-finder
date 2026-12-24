@@ -123,7 +123,7 @@ export function checkMarkdown(rep: CheckReport): string {
   if (rep.refresh) out.push(`Refresh: ${rep.refresh}`);
   if (rep.data.sample) out.push('WARNING: bundled SAMPLE data, not live benchmark figures. Run with --refresh.');
   else if (rep.data.stale) out.push(`WARNING: data is ${rep.data.ageDays ?? '?'} days old. Run with --refresh.`);
-  out.push(`Rules: cost cap ${capLabel(o.cap)} per task on each source · min gain ${o.minGain} pts · rank by ${RANK_LABEL[o.rankBy]} · ${o.valueFormula}`);
+  out.push(`Rules: cost cap ${capLabel(o.cap)} per task${o.rankBy === 'both' ? ' on the blend of both benchmarks' : ''} · min gain ${o.minGain} pts · rank by ${RANK_LABEL[o.rankBy]} · ${o.valueFormula}`);
   out.push('Reading the table: pts = benchmark points gained (higher is better); cost % = change in cost per task (negative = cheaper).', '');
   out.push(`## Same vendor (recommended: ${rep.upgradesFound} of ${rep.results.length} can upgrade)`, '');
   out.push(table(rep.results, 'sameVendor'), '');

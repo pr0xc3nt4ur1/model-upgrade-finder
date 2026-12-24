@@ -104,6 +104,7 @@
             <div class="block-head">
               <h2 id="chart-h" class="h3">Where you are, and where to move</h2>
               <div class="pills" role="group" aria-label="Chart source">
+                <button class="pill" type="button" data-set="chart" data-val='"blend"'>Blend</button>
                 <button class="pill" type="button" data-set="chart" data-val='"aa"'>Artificial Analysis</button>
                 <button class="pill" type="button" data-set="chart" data-val='"cb"'>CursorBench</button>
               </div>
@@ -192,7 +193,7 @@
           <div class="gloss-item">
             <h3>How the ranking works</h3>
             <span class="gloss-s">One ranking drives the top 3, the chart and the table</span>
-            <p>A model qualifies only if it scores higher than yours, by at least your minimum, and costs no more than your cap; with both sources it must pass on both. Value = capability gain % × capability weight + cost saving % × savings weight (default 70 / 30). With both sources, each part blends Artificial Analysis and CursorBench by your source weight (default 50 / 50). Highest value first; ties go to the cheaper model.</p>
+            <p>A model qualifies only if it scores higher than yours, by at least your minimum, and costs no more than your cap. With both sources, score and cost are first blended (averaged by your source weight) and the blend decides, so a model can cost more on one benchmark and still qualify. The Blend chart shows exactly this. Value = capability gain % × capability weight + cost saving % × savings weight (default 70 / 30). With both sources, each part blends Artificial Analysis and CursorBench by your source weight (default 50 / 50). Highest value first; ties go to the cheaper model.</p>
           </div>
           <div class="gloss-item">
             <h3>The formula</h3>

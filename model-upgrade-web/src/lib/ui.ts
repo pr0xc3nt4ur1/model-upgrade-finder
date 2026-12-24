@@ -20,6 +20,8 @@ export function reasonText(u: Unranked): string {
   const src = (s: string) => (s.includes('AA') || s.includes('Artificial') ? 'Artificial Analysis' : 'CursorBench');
   if (r.startsWith('not in ')) return `Not in ${r.slice(7)}`;
   if (r.startsWith('yours not in ')) return `Your model is not in ${r.slice(13)}`;
+  if (r === 'over cost cap (blend)') return 'Over your cost cap on the blend';
+  if (r === 'not better (blend)') return 'Not better than yours on the blend';
   if (r.startsWith('over cost cap')) return `Over your cost cap on ${src(r)}`;
   if (r.startsWith('not better')) return `Not better than yours on ${src(r)}`;
   if (r.startsWith('gain below')) return 'Gain below your minimum';

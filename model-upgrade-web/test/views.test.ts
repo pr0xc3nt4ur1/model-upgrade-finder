@@ -49,7 +49,7 @@ describe('full ranking table', () => {
   it('"Also show the rest" adds non-qualifying models with a reason', () => {
     const t = text(tableBody(r, { ...DEFAULT_UI, showAll: true }));
     assert.match(t, /GPT-6\.1 Terra · max Not in Cursor/);
-    assert.match(t, /Over cap \((AA|Cursor) /);
+    assert.match(t, /Over cap \(blend /);
   });
   it('escapes model names', () => {
     const evil = [...models, { name: '<img src=x onerror=alert(1)>', vendor: 'O' as const, aa: { score: 50, cost: 0.5 }, cb: { score: 51, cost: 0.8 } }];

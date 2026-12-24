@@ -269,7 +269,7 @@ test('alignment at 150×44: arrows and decimal points line up in cards and table
   // table: ranked rows 1st..#6
   const end = ls.find((l) => l.includes('│ 1st ●'))!.indexOf('│ │') + 1; // table's right border
   const rows = ls.filter((l) => /│ (1st|2nd|3rd| #\d) ●/.test(l)).map((l) => [...l].slice(0, end).join(''));
-  assert.equal(rows.length, 6);
+  assert.equal(rows.length, 7);
   for (const r of rows) {
     assert.deepEqual(at(r, '→'), at(rows[0], '→'));
     const nums = (l: string) => at(l, '.').filter((i) => i >= at(rows[0], '│')[1] - 6); // from the Value column on (names contain dots)
@@ -286,8 +286,8 @@ test('the chart panel keeps the same position and width whatever model, role or 
         const s = fresh(base);
         s.showAll = showAll;
         const ls = lines(s, w, h);
-        const row = ls.find((l) => /╭─ (AA|Cursor)/.test(l.slice(60)))!;
-        const x = row.search(/╭─ (AA|Cursor)/);
+        const row = ls.find((l) => /╭─ (Blend|AA|Cursor)/.test(l.slice(60)))!;
+        const x = row.search(/╭─ (Blend|AA|Cursor)/);
         spots.add(`${x}-${row.lastIndexOf('╮')}`);
       }
     }

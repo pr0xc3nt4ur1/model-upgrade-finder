@@ -18,7 +18,7 @@ const HELP = `model-upgrade: which newer model beats mine at about the same cost
 
 One-shot (prints and exits):
   model-upgrade "opus 5.5 low" [--cap 10|any] [--gain 3] [--rank both|aa|cb]
-                [--vendors AO|A|O|all] [--weight 70] [--aa-weight 50] [--all] [--chart aa|cb] [--json]
+                [--vendors AO|A|O|all] [--weight 70] [--aa-weight 50] [--all] [--chart aa|cb|blend] [--json]
 
 For agents (non-interactive, plain Markdown tables; add --json for JSON):
   model-upgrade check [--refresh] [--role <name>] ["<model>" ...] [--cap 10] [--gain 0] [--vendors AO] [--json]
@@ -186,7 +186,7 @@ async function main() {
   baseline ??= resolveModel(models, Object.values(cfg.roles)[0] ?? '') ?? models[0];
   const r = rank(models, baseline, o);
   if (f.json) { process.stdout.write(JSON.stringify(toJson(r, data), null, 2) + '\n'); return; }
-  const chart = f.chart === 'aa' || f.chart === 'cb' ? f.chart : f.chart !== undefined ? fail('--chart must be aa or cb') : undefined;
+  const chart = f.chart === 'aa' || f.chart === 'cb' || f.chart === 'blend' ? f.chart : f.chart !== undefined ? fail('--chart must be aa, cb or blend') : undefined;
   const width = process.stdout.columns || Number(process.env.COLUMNS) || 160;
   process.stdout.write(renderOneShot(r, data, theme, detectColorMode(process.stdout), width, { showAll: !!f.all, chart }));
 }

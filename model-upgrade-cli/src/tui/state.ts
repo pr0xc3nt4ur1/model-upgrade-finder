@@ -5,6 +5,7 @@ import type { View } from '../render/chart.ts';
 import { fit, homeView, pan, zoom } from '../render/chart.ts';
 import { tableRows } from '../render/views.ts';
 import type { Loaded } from '../data/store.ts';
+import { shownChart, type ChartKey } from '../core/rank.ts';
 import type { ModelRow, SourceKey } from '../data/types.ts';
 
 export type Focus = 'search' | 'filters' | 'table' | 'chart';
@@ -36,7 +37,7 @@ export interface State {
   focus: Focus;
   filterRow: number;
   opts: RankOptions;
-  chart: SourceKey;
+  chart: ChartKey;
   view: View | null;
   /** Model highlighted in the table and on the chart. */
   selected: string | null;
@@ -58,7 +59,7 @@ export interface State {
 export function initialState(data: Loaded, roles: Record<string, string>, baseline: string, opts: RankOptions): State {
   return {
     data, roles, baseline, recents: [], query: '', popup: false, matchIdx: 0, focus: 'search', filterRow: 0, opts,
-    chart: 'aa', view: null, selected: null, scroll: 0, showAll: false, chartOnly: false, help: false, prompt: null,
+    chart: 'blend', view: null, selected: null, scroll: 0, showAll: false, chartOnly: false, help: false, prompt: null,
     drag: null, status: null, refreshing: false, quit: false,
   };
 }
@@ -201,10 +202,11 @@ export function useSelected(s: State) {
   if (s.selected && s.selected !== s.baseline) setBaseline(s, s.selected, `baseline set to ${s.selected}`);
 }
 
-export const chartView = (s: State) => s.view ?? homeView(models(s), result(s), s.chart);
-export const chartZoom = (s: State, f: number, fx = 0.5, fy = 0.5) => { s.view = zoom(chartView(s), s.chart, f, fx, fy); };
-export const chartSource = (s: State, k: SourceKey) => { s.chart = k; s.view = null; };
-export const chartFit = (s: State) => { s.view = fit(result(s), s.chart); };
+export const chartKey = (s: State) => shownChart(s.chart, result(s).baseline);
+export const chartView = (s: State) => s.view ?? homeView(models(s), result(s), chartKey(s));
+export const chartZoom = (s: State, f: number, fx = 0.5, fy = 0.5) => { s.view = zoom(chartView(s), chartKey(s), f, fx, fy); };
+export const chartSource = (s: State, k: ChartKey) => { s.chart = k; s.view = null; };
+export const chartFit = (s: State) => { s.view = fit(result(s), chartKey(s)); };
 
 /** Keys that work in every panel except while typing in search. */
 function globalKey(s: State, key: string): boolean {
@@ -221,7 +223,7 @@ function globalKey(s: State, key: string): boolean {
 }
 
 const TABLE_KEYS = new Set(['x', 'j', 'k']);
-const CHART_KEYS = new Set(['a', 'c', '+', '=', '-', '_', 'f', '0', 'h', 'j', 'k', 'l']);
+const CHART_KEYS = new Set(['a', 'c', 'b', '+', '=', '-', '_', 'f', '0', 'h', 'j', 'k', 'l']);
 
 /** Applies one key. Returns 'refresh' when the caller should start a data refresh. */
 export function handleKey(s: State, key: string, tableVisible = 10): 'refresh' | void {
@@ -278,12 +280,13 @@ export function handleKey(s: State, key: string, tableVisible = 10): 'refresh' |
   }
   if (s.focus === 'chart') {
     const v = chartView(s);
-    if (key === 'left' || key === 'h') s.view = pan(v, s.chart, -0.15, 0);
-    else if (key === 'right' || key === 'l') s.view = pan(v, s.chart, 0.15, 0);
-    else if (key === 'up' || key === 'k') s.view = pan(v, s.chart, 0, 0.15);
-    else if (key === 'down' || key === 'j') s.view = pan(v, s.chart, 0, -0.15);
+    if (key === 'left' || key === 'h') s.view = pan(v, chartKey(s), -0.15, 0);
+    else if (key === 'right' || key === 'l') s.view = pan(v, chartKey(s), 0.15, 0);
+    else if (key === 'up' || key === 'k') s.view = pan(v, chartKey(s), 0, 0.15);
+    else if (key === 'down' || key === 'j') s.view = pan(v, chartKey(s), 0, -0.15);
     else if (key === 'a') chartSource(s, 'aa');
     else if (key === 'c') chartSource(s, 'cb');
+    else if (key === 'b') chartSource(s, 'blend');
     else if (key === '+' || key === '=') chartZoom(s, 0.6);
     else if (key === '-' || key === '_') chartZoom(s, 1 / 0.6);
     else if (key === 'f') chartFit(s);
