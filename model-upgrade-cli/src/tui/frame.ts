@@ -5,6 +5,7 @@ import { Screen, type Style } from '../render/screen.ts';
 import type { Theme } from '../render/theme.ts';
 import { chip, decimals, drawCards, drawPodiumCompact, drawTable, drawVendorLine, fs, layoutTable, tableRows } from '../render/views.ts';
 import { describeData } from '../data/store.ts';
+import type { ChartKey } from '../core/rank.ts';
 import type { SourceKey } from '../data/types.ts';
 import {
   applyFix, baselineModel, baselineRole, CAP_PRESETS, chartFit, chartSource, chartZoom, clamp01, GAINS, loadRole, matches,
@@ -58,7 +59,8 @@ function drawFilters(s: Screen, x: number, y: number, w: number, st: State, r: R
   s.text(cx + 8, yy, '›', { fg: t.accent, bold: true });
   s.region({ x: cx + 7, y: yy, w: 3, h: 1, id: 'cap-up', click: () => setOpt(st, 'cap', stepCap(o.cap, 1)) });
   cx += 12;
-  for (const k of ['aa', 'cb'] as SourceKey[]) {
+  if (r.effectiveRank === 'both' && o.cap !== 'any' && cx + 16 <= maxX) s.text(cx, yy, 'on blended cost', { fg: t.fg });
+  for (const k of (r.effectiveRank === 'both' ? [] : ['aa', 'cb']) as SourceKey[]) {
     const c = r.caps[k];
     const lab = k === 'aa' ? 'AA' : 'Cursor';
     const txt = c === null ? `${lab} n/a` : c === Infinity ? `${lab} no cap` : `${lab} ≤ ${usd(c)}`;
@@ -139,7 +141,7 @@ const KEYS: Record<string, [string, string][]> = {
   search: [['type', 'search'], ['↑↓', 'pick'], ['Enter', 'use'], ['Ctrl+S', 'save role'], ['Esc', 'leave'], ['Tab', 'panels'], ['?', 'help'], ['Ctrl+C', 'quit']],
   filters: [['↑↓', 'row'], ['←→', 'change'], ['/', 'search'], ['Tab', 'panels'], ['?', 'help'], ['q', 'quit']],
   table: [['↑↓', 'select'], ['Enter', 'use as mine'], ['x', 'all'], ['/', 'search'], ['Tab', 'panels'], ['?', 'help'], ['q', 'quit']],
-  chart: [['drag/hjkl', 'pan'], ['wheel +/-', 'zoom'], ['f', 'fit'], ['a/c', 'source'], ['?', 'help'], ['q', 'quit']],
+  chart: [['drag/hjkl', 'pan'], ['wheel +/-', 'zoom'], ['f', 'fit'], ['a/c/b', 'AA/Cursor/blend'], ['?', 'help'], ['q', 'quit']],
 };
 
 function drawFooter(s: Screen, y: number, st: State, t: Theme, chartHidden: boolean) {
@@ -251,7 +253,7 @@ function drawHelp(s: Screen, t: Theme) {
     ['click a row', 'select it (shown on the chart) · click again or Enter: use as yours'],
     ['x', 'Ranking: show models that do not qualify, with the reason'],
     ['wheel  drag', 'scroll the table · zoom the chart at the pointer · drag to pan'],
-    ['a / c  + -  f  0', 'chart: AA / Cursor, zoom, fit to top 6, reset'],
+    ['a c b  + -  f  0', 'chart: AA / Cursor / blend, zoom, fit to top 6, reset'],
     ['r', 'refresh data from the sources (needs network)'],
     ['q  Ctrl+C', 'quit'],
   ];
@@ -262,8 +264,8 @@ function drawHelp(s: Screen, t: Theme) {
   s.box(x, y, w, h, { fg: t.accent, bold: true }, 'Help');
   lines.forEach(([k, d], i) => { s.text(x + 3, y + 2 + i, k, { fg: t.accent, bold: true }); s.text(x + 22, y + 2 + i, d, { fg: t.fg }, w - 25); });
   const n = lines.length + 2;
-  s.text(x + 3, y + n + 1, 'Ranking: keep models within the cost cap that beat yours by ≥ min gain (on both sources', { fg: t.muted }, w - 6);
-  s.text(x + 3, y + n + 2, 'in Both), then value = w·capability gain% + (1−w)·cost saving%.', { fg: t.muted }, w - 6);
+  s.text(x + 3, y + n + 1, 'Ranking: keep models within the cost cap that beat yours by ≥ min gain (in Both, on the', { fg: t.muted }, w - 6);
+  s.text(x + 3, y + n + 2, 'blended score and cost), then value = w·capability gain% + (1−w)·cost saving%.', { fg: t.muted }, w - 6);
   s.text(x + 3, y + n + 3, 'Mouse is on: to select text, hold Option (iTerm2, Terminal) or Shift (most others).', { fg: t.faint }, w - 6);
   s.text(x + 3, y + n + 4, 'Any key closes.', { fg: t.faint }, w - 6);
 }
@@ -329,7 +331,7 @@ export function renderFrame(st: State, W: number, H: number, t: Theme): { screen
   };
   const chartCtx = {
     selected: st.selected,
-    onSource: (k: SourceKey) => chartSource(st, k),
+    onSource: (k: ChartKey) => chartSource(st, k),
     onZoom: (f: number, fx: number, fy: number) => chartZoom(st, f, fx, 1 - fy),
     onFit: () => chartFit(st),
     onReset: () => { st.view = null; },

@@ -1,4 +1,4 @@
-import type { Cap, RankBy, Scope, SourceKey } from './core.ts';
+import type { Cap, ChartKey, RankBy, Scope } from './core.ts';
 
 export interface UiState {
   base: string;
@@ -10,7 +10,7 @@ export interface UiState {
   w: number;
   /** 0..100: Artificial Analysis vs CursorBench (ws). */
   ws: number;
-  chart: SourceKey;
+  chart: ChartKey;
   showAll: boolean;
 }
 

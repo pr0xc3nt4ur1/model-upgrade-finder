@@ -8,7 +8,7 @@ export type Cap = number | 'any';
 export interface RankOptions {
   /** Max extra cost per task in %, relative to the baseline (0 = same or cheaper, -20 = at least 20% cheaper). */
   cap: Cap;
-  /** Minimum score gain in points, per source used for ranking. */
+  /** Minimum score gain in points (ranking by both: the blended points). */
   minGain: number;
   rankBy: RankBy;
   scope: Scope;
@@ -133,15 +133,59 @@ export function qualifies(m: ModelRow, base: ModelRow, k: SourceKey, o: RankOpti
   return c.cost <= lim + EPS && c.score > b.score && c.score - b.score >= o.minGain;
 }
 
-/** Value score for a candidate, or null if it does not qualify. */
+/** Both benchmarks averaged with the source weight, against your model. Null unless both models have both. */
+export function blend(m: ModelRow, base: ModelRow, aaWeight: number): { pts: number; gainPct: number; costPct: number } | null {
+  const a = delta(m, base, 'aa'), c = delta(m, base, 'cb');
+  if (!a || !c) return null;
+  const mix = (x: number, y: number) => aaWeight * x + (1 - aaWeight) * y;
+  return { pts: mix(a.pts, c.pts), gainPct: mix(a.gainPct, c.gainPct), costPct: mix(a.costPct, c.costPct) };
+}
+
+const capPct = (cap: Cap) => (cap === 'any' ? Infinity : cap);
+const signed = (n: number) => `${n > 0 ? '+' : n < 0 ? '−' : '±'}${Math.abs(Math.round(n))}%`;
+
+/**
+ * Hard filter for the chosen rank-by. One benchmark: that benchmark's cost and score. Both: the blend decides,
+ * so a model that costs more on one benchmark still qualifies when the average cost is within the cap.
+ */
+export function passes(m: ModelRow, base: ModelRow, o: RankOptions): boolean {
+  if (m.name === base.name) return false;
+  if (o.rankBy !== 'both') return qualifies(m, base, o.rankBy, o);
+  const b = blend(m, base, o.aaWeight);
+  return !!b && b.costPct <= capPct(o.cap) + EPS && b.gainPct > EPS && b.pts >= o.minGain - EPS;
+}
+
+/** Over the cost cap, judged the same way the ranking judges it. `k` is the benchmark tab being drawn. */
+export function overCap(m: ModelRow, r: RankResult, k: SourceKey): boolean {
+  if (r.effectiveRank === 'both') {
+    const b = blend(m, r.baseline, r.options.aaWeight);
+    if (b) return b.costPct > capPct(r.options.cap) + EPS;
+  }
+  const lim = r.caps[k], c = m[k];
+  return lim !== null && !!c && c.cost > lim + EPS;
+}
+
+/** What a chart can plot: one benchmark, or both blended with the Artificial Analysis vs CursorBench weight. */
+export type ChartKey = SourceKey | 'blend';
+
+/**
+ * Where a model sits on a chart. On a benchmark: its score and cost per task.
+ * On the blend, both relative to your model, with the same averages as the cards:
+ * score = capability change in %, cost = multiple of your cost (1 = the same). Needs both benchmarks.
+ */
+export function chartPoint(m: ModelRow, k: ChartKey, base: ModelRow, aaWeight: number): { score: number; cost: number } | null {
+  if (k !== 'blend') return m[k];
+  const b = blend(m, base, aaWeight);
+  return b && { score: b.gainPct, cost: 1 + b.costPct / 100 };
+}
+
 export function valueOf(m: ModelRow, base: ModelRow, o: RankOptions): { value: number; capability: number; saving: number } | null {
-  const ks = sourcesFor(o.rankBy);
-  if (!ks.every((k) => qualifies(m, base, k, o))) return null;
+  if (!passes(m, base, o)) return null;
   let G: number, S: number;
   if (o.rankBy === 'both') {
-    const a = delta(m, base, 'aa')!, c = delta(m, base, 'cb')!;
-    G = o.aaWeight * a.gainPct + (1 - o.aaWeight) * c.gainPct;
-    S = o.aaWeight * a.savePct + (1 - o.aaWeight) * c.savePct;
+    const b = blend(m, base, o.aaWeight)!;
+    G = b.gainPct;
+    S = -b.costPct;
   } else {
     const d = delta(m, base, o.rankBy)!;
     G = d.gainPct;
@@ -166,6 +210,13 @@ export function explain(m: ModelRow, base: ModelRow, o: RankOptions): Why {
   for (const k of ks) {
     if (!base[k]) return { reason: `yours not in ${SOURCE_NAME[k]}`, code: 'base-no-data', source: k, short: `you: not in ${SHORT[k]}` };
     if (!m[k]) return { reason: `not in ${SOURCE_NAME[k]}`, code: 'no-data', source: k, short: `not in ${SHORT[k]}` };
+  }
+  if (o.rankBy === 'both') {
+    const b = blend(m, base, o.aaWeight)!;
+    if (b.costPct > capPct(o.cap) + EPS)
+      return { reason: 'over cost cap (blend)', code: 'over-cap', source: null, short: `over cap (blend ${signed(b.costPct)} > ${signed(capPct(o.cap))})` };
+    if (b.gainPct <= EPS) return { reason: 'not better (blend)', code: 'lower-score', source: null, short: 'lower score (blend)' };
+    return { reason: 'gain below minimum', code: 'below-min', source: null, short: 'below min gain (blend)' };
   }
   for (const k of ks) {
     const lim = costCap(base, k, o.cap)!;
@@ -218,8 +269,23 @@ function diagnose(models: ModelRow[], pool: ModelRow[], base: ModelRow, o: RankO
       fix: { rankBy: other }, fixLabel: `Rank by ${SHORT[other]}`,
     };
   }
-  // Better on every source used, gain ≥ min, but over the cost cap.
-  const over = pool
+  // Both: better on the blend but dearer on the blend than the cap.
+  const dearer = eff !== 'both' ? [] : pool
+    .filter((m) => m.name !== base.name)
+    .map((m) => ({ m, b: blend(m, base, o.aaWeight) }))
+    .filter((x): x is { m: ModelRow; b: NonNullable<ReturnType<typeof blend>> } => !!x.b && x.b.gainPct > EPS && x.b.pts >= o.minGain - EPS && x.b.costPct > capPct(o.cap) + EPS)
+    .sort((x, y) => x.b.costPct - y.b.costPct);
+  if (dearer.length) {
+    const c = dearer[0], n = dearer.length;
+    const z = Math.max(5, Math.ceil((c.b.costPct - 1e-6) / 5) * 5);
+    return {
+      code: 'over-cap',
+      text: `${n} ${n === 1 ? 'model scores' : 'models score'} higher on the blend but ${n === 1 ? 'costs' : 'cost'} more than ${signed(capPct(o.cap))} on average (cheapest: ${c.m.name} at ${signed(c.b.costPct)}). Try +${z}%.`,
+      fix: { cap: z }, fixLabel: `Try +${z}%`,
+    };
+  }
+  // One benchmark: better, gain ≥ min, but over the cost cap.
+  const over = (eff === 'both' ? ([] as ModelRow[]) : pool)
     .filter((m) => m.name !== base.name && ks.every((k) => m[k] && m[k]!.score > base[k]!.score && m[k]!.score - base[k]!.score >= o.minGain))
     .map((m) => {
       const need = Math.max(...ks.map((k) => (m[k]!.cost / base[k]!.cost - 1) * 100));
@@ -249,7 +315,8 @@ function diagnose(models: ModelRow[], pool: ModelRow[], base: ModelRow, o: RankO
       return { code: 'vendor-filter', text: `The vendor filter hides ${k} qualifying ${k === 1 ? 'model' : 'models'} (best: ${hidden[0].model.name}). Show all vendors.`, fix: { scope: 'AOX' }, fixLabel: 'All vendors' };
     }
   }
-  return { code: 'nothing-better', text: `No model scores higher than yours on ${ks.map((k) => SOURCE_NAME[k]).join(' and ')}.` };
+  const on = eff === 'both' ? 'the blend of both benchmarks' : SOURCE_NAME[ks[0]];
+  return { code: 'nothing-better', text: `No model scores higher than yours on ${on}.` };
 }
 
 export function rank(models: ModelRow[], baseline: ModelRow, options: Partial<RankOptions> = {}): RankResult {

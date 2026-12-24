@@ -39,7 +39,7 @@ npm start
 
 | Control | What it does |
 |---|---|
-| **Max extra cost per task** | Presets (same or cheaper, +10%, +25%, +50%, any) or a slider from −50% to +100%. The card underneath shows the resulting cost limit on each benchmark. |
+| **Max extra cost per task** | Presets (same or cheaper, +10%, +25%, +50%, any) or a slider from −50% to +100%. Ranking by both, it applies to the blended cost; with one benchmark, the card underneath shows its cost limit. |
 | **Must gain at least** | Ignore upgrades smaller than 3, 5 or 10 points. |
 | **Rank by** | Both benchmarks, or Artificial Analysis / CursorBench only. |
 | **Capability vs savings** | How much the value score rewards gaining points versus saving money (70/30 by default). |
@@ -63,7 +63,8 @@ When nothing qualifies, the 1st card says why and offers the smallest change tha
 
 - Score against cost per task (log scale) for every model, on either benchmark.
 - **You** marks your model; arrows run from you to the best Anthropic and the best OpenAI pick; blue badges are the top 3.
-- The dashed line is your cost cap; faded dots are over it.
+- **Blend** plots what the ranking uses: capability and cost change against your model, averaged over both benchmarks.
+- The dashed line is your cost cap (on the Blend tab when ranking by both); faded dots are over it.
 - Hover a dot for its numbers. Scroll or **+ / −** to zoom, drag to pan, double-click to zoom in.
 - **Fit to my options** frames you and the top picks; **Show all** zooms out; **Full screen** gives the chart the whole window.
 

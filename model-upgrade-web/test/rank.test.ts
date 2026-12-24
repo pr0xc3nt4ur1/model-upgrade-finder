@@ -16,6 +16,7 @@ describe('ranking (shared core, same as the terminal app)', () => {
       ['GPT-6.2 Sol · xhigh', 40.0],
       ['Claude Sonnet 5.6 · medium', 39.1],
       ['Claude Sonnet 5.6 · low', 37.6],
+      ['GPT-6.2 Sol · max', 35.3],
       ['GPT-6.3 Astra · low', 29.5],
     ]);
     assert.equal(r.best.A?.rank, 4);
@@ -32,14 +33,13 @@ describe('ranking (shared core, same as the terminal app)', () => {
     ]);
   });
 
-  it('hard filters: every ranked model is better by the minimum and within the cap on both sources', () => {
+  it('hard filters: every ranked model is better by the minimum and within the cap on the blend', () => {
     const r = rank(models, base, { cap: 0, minGain: 5 });
     assert.ok(r.ranked.length > 0);
-    for (const e of r.ranked)
-      for (const k of ['aa', 'cb'] as const) {
-        assert.ok(e.deltas[k]!.pts >= 5);
-        assert.ok(e.deltas[k]!.costTo <= e.deltas[k]!.costFrom + 1e-9);
-      }
+    for (const e of r.ranked) {
+      assert.ok((e.deltas.aa!.pts + e.deltas.cb!.pts) / 2 >= 5);
+      assert.ok(e.saving >= -1e-9);
+    }
   });
 
   it('single-source mode ignores the other source', () => {
@@ -51,7 +51,7 @@ describe('ranking (shared core, same as the terminal app)', () => {
     const r = rank(models, base);
     const why = (n: string) => reasonText(r.unranked.find((u) => u.model.name === n)!);
     assert.equal(why('Claude Opus 5.5 · low'), 'Your current model');
-    assert.equal(why('Claude Opus 5.6 · low'), 'Over cap (AA $1.44 > $1.28)');
+    assert.equal(why('Claude Opus 5.6 · low'), 'Over cap (blend +42% > +10%)');
     assert.equal(why('GPT-6.1 Terra · max'), 'Not in Cursor');
   });
 });

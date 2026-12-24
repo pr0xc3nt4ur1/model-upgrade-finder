@@ -5,6 +5,7 @@ import type { View } from '../render/chart.ts';
 import { fit, homeView, pan, zoom } from '../render/chart.ts';
 import { tableRows } from '../render/views.ts';
 import type { Loaded } from '../data/store.ts';
+import type { ChartKey } from '../core/rank.ts';
 import type { ModelRow, SourceKey } from '../data/types.ts';
 
 export type Focus = 'search' | 'filters' | 'table' | 'chart';
@@ -36,7 +37,7 @@ export interface State {
   focus: Focus;
   filterRow: number;
   opts: RankOptions;
-  chart: SourceKey;
+  chart: ChartKey;
   view: View | null;
   /** Model highlighted in the table and on the chart. */
   selected: string | null;
@@ -203,7 +204,7 @@ export function useSelected(s: State) {
 
 export const chartView = (s: State) => s.view ?? homeView(models(s), result(s), s.chart);
 export const chartZoom = (s: State, f: number, fx = 0.5, fy = 0.5) => { s.view = zoom(chartView(s), s.chart, f, fx, fy); };
-export const chartSource = (s: State, k: SourceKey) => { s.chart = k; s.view = null; };
+export const chartSource = (s: State, k: ChartKey) => { s.chart = k; s.view = null; };
 export const chartFit = (s: State) => { s.view = fit(result(s), s.chart); };
 
 /** Keys that work in every panel except while typing in search. */
@@ -221,7 +222,7 @@ function globalKey(s: State, key: string): boolean {
 }
 
 const TABLE_KEYS = new Set(['x', 'j', 'k']);
-const CHART_KEYS = new Set(['a', 'c', '+', '=', '-', '_', 'f', '0', 'h', 'j', 'k', 'l']);
+const CHART_KEYS = new Set(['a', 'c', 'b', '+', '=', '-', '_', 'f', '0', 'h', 'j', 'k', 'l']);
 
 /** Applies one key. Returns 'refresh' when the caller should start a data refresh. */
 export function handleKey(s: State, key: string, tableVisible = 10): 'refresh' | void {
@@ -284,6 +285,7 @@ export function handleKey(s: State, key: string, tableVisible = 10): 'refresh' |
     else if (key === 'down' || key === 'j') s.view = pan(v, s.chart, 0, -0.15);
     else if (key === 'a') chartSource(s, 'aa');
     else if (key === 'c') chartSource(s, 'cb');
+    else if (key === 'b') chartSource(s, 'blend');
     else if (key === '+' || key === '=') chartZoom(s, 0.6);
     else if (key === '-' || key === '_') chartZoom(s, 1 / 0.6);
     else if (key === 'f') chartFit(s);

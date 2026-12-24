@@ -71,7 +71,10 @@ function renderSidebar(s: UiState, r: RankResult) {
     const right = mine && lim !== null ? `<span><b>${lim === Infinity ? 'no cap' : `≤ ${usd(lim)}`}</b> <span class="muted">yours ${usd(mine.cost)}</span></span>` : '<span class="muted">no data for yours</span>';
     return `<div class="cap-line"><span>${label}</span>${right}</div>`;
   };
-  $('#cap-card').innerHTML = `<span class="cap-big">${capLabel(s.cap)}</span>${line('aa', 'Artificial Analysis')}${line('cb', 'CursorBench')}`;
+  const limits = r.effectiveRank === 'both'
+    ? `<div class="cap-line"><span>${s.cap === 'any' ? 'No limit' : 'Applies to the average of the two cost changes'}</span></div>`
+    : `${line('aa', 'Artificial Analysis')}${line('cb', 'CursorBench')}`;
+  $('#cap-card').innerHTML = `<span class="cap-big">${capLabel(s.cap)}</span>${limits}`;
 
   const w = $<HTMLInputElement>('#w-range'), ws = $<HTMLInputElement>('#ws-range');
   if (w.value !== String(s.w)) w.value = String(s.w);
@@ -81,7 +84,7 @@ function renderSidebar(s: UiState, r: RankResult) {
   $('#ws-left').textContent = `${s.ws}% Artificial Analysis`;
   $('#ws-right').textContent = `${100 - s.ws}% CursorBench`;
   $('#ws-wrap').hidden = s.rankBy !== 'both';
-  $('#rank-help').textContent = s.rankBy === 'both' ? 'Only models scored by both sources count.' : `Only ${SRC_SHORT[s.rankBy]} scores and costs count.`;
+  $('#rank-help').textContent = s.rankBy === 'both' ? 'Both are blended: score and cost are averaged. Only models scored by both count.' : `Only ${SRC_SHORT[s.rankBy]} scores and costs count.`;
 }
 
 // ---------- saved roles ----------

@@ -15,6 +15,7 @@ test('default value ranking (w=0.7, ws=0.5, cap +10%, both, A+O)', () => {
     ['GPT-6.2 Sol · xhigh', 40.0],
     ['Claude Sonnet 5.6 · medium', 39.1],
     ['Claude Sonnet 5.6 · low', 37.6],
+    ['GPT-6.2 Sol · max', 35.3], // dearer on Cursor alone, within the cap on the blend
     ['GPT-6.3 Astra · low', 29.5],
   ]);
 });
@@ -25,7 +26,7 @@ test('w = 0.5 moves Sonnet 5.6 low to 2nd', () => {
 
 test('w = 1 reproduces the mockup capability-only order (average of the two % gains)', () => {
   assert.deepEqual(names({ capabilityWeight: 1 }), [
-    'GPT-6.2 Sol · xhigh', 'GPT-6.2 Sol · high', 'Claude Sonnet 5.6 · medium',
+    'GPT-6.2 Sol · max', 'GPT-6.2 Sol · xhigh', 'GPT-6.2 Sol · high', 'Claude Sonnet 5.6 · medium',
     'GPT-6.2 Sol · medium', 'Claude Sonnet 5.6 · low', 'GPT-6.3 Astra · low',
   ]);
 });
@@ -41,7 +42,7 @@ test('value formula: w·G + (1−w)·S with G, S weighted by ws', () => {
 
 test('cost cap is a hard filter (same or cheaper vs any)', () => {
   const same = rank(SAMPLE_MODELS, OPUS, { cap: 0 });
-  for (const e of same.ranked) for (const k of ['aa', 'cb'] as const) assert.ok(e.model[k]!.cost <= OPUS[k]!.cost + 1e-9);
+  for (const e of same.ranked) assert.ok(e.saving >= -1e-9, 'blended cost is no higher than yours');
   const any = rank(SAMPLE_MODELS, OPUS, { cap: 'any' });
   assert.ok(any.ranked.length > same.ranked.length);
   assert.equal(any.caps.aa, Infinity);
@@ -57,8 +58,19 @@ test('cap boundary is inclusive and the $ caps are reported per source', () => {
 
 test('min gain filters by points in every ranking source', () => {
   const r = rank(SAMPLE_MODELS, OPUS, { minGain: 10 });
-  for (const e of r.ranked) assert.ok(e.deltas.aa!.pts >= 10 && e.deltas.cb!.pts >= 10);
+  for (const e of r.ranked) assert.ok((e.deltas.aa!.pts + e.deltas.cb!.pts) / 2 >= 10); // blended points
   assert.ok(!r.ranked.some((e) => e.model.name === 'GPT-6.3 Astra · low'));
+});
+
+test('ranking by both, the cap and the gain are judged on the blend, not on each benchmark', () => {
+  // 71% cheaper on AA, 13% dearer on Cursor: 29% cheaper on the blend
+  const base = { name: 'base', vendor: 'O' as const, aa: { score: 24.4, cost: 0.27 }, cb: { score: 32.8, cost: 0.15 } };
+  const m = { name: 'mixed', vendor: 'O' as const, aa: { score: 25, cost: 0.08 }, cb: { score: 34.9, cost: 0.17 } };
+  for (const cap of [10, 0, -20] as const) assert.equal(rank([base, m], base, { cap }).ranked.length, 1, `cap ${cap}`);
+  assert.equal(rank([base, m], base, { cap: 10, rankBy: 'cb' }).ranked.length, 0, 'CursorBench alone still says over cap');
+  const tight = rank([base, m], base, { cap: -40 });
+  assert.equal(tight.diagnosis!.code, 'over-cap');
+  assert.deepEqual(rank([base, m], base, tight.diagnosis!.fix).ranked.map((e) => e.model.name), ['mixed']);
 });
 
 test('both mode requires data in both sources; single-source mode does not', () => {
@@ -174,8 +186,10 @@ test('precise short reasons', () => {
   const s = (n: string) => r.unranked.find((u) => u.model.name === n)!.short;
   assert.equal(s('Claude Opus 5.5 · low'), 'your model');
   assert.equal(s('Claude Fable 5.2 · max'), 'not in Cursor');
-  assert.equal(s('Claude Opus 5.6 · max'), 'over cap (AA $12.50 > $1.28)');
-  assert.match(r.unranked.find((u) => u.code === 'lower-score')!.short, /^lower score \((AA|Cursor)\)$/);
+  assert.equal(s('Claude Opus 5.6 · max'), 'over cap (blend +992% > +10%)');
+  assert.match(r.unranked.find((u) => u.code === 'lower-score')!.short, /^lower score \(blend\)$/);
+  const one = rank(SAMPLE_MODELS, OPUS, { rankBy: 'aa' });
+  assert.equal(one.unranked.find((u) => u.model.name === 'Claude Opus 5.6 · max')!.short, 'over cap (AA $12.50 > $1.28)');
   const m = rank(SAMPLE_MODELS, OPUS, { minGain: 30 });
   assert.match(m.unranked.find((u) => u.code === 'below-min')!.short, /^below min gain/);
   const cb = rank(SAMPLE_MODELS, LUNA, { rankBy: 'cb' });
