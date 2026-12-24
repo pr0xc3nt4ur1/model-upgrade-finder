@@ -110,7 +110,7 @@ it, and to report back without changing anything: switching models stays your de
 ## How the ranking works
 
 1. **Hard limits.** A candidate must score higher than your model, gain at least your minimum points, and cost no more per
-   task than your cap (for example +10%), on every benchmark it is ranked on.
+   task than your cap (for example +10%), judged on the blend of both benchmarks when ranking by both.
 2. **Value score.** Survivors are ordered by
    `value = w × capability gain % + (1 − w) × cost saving %`, with `w` = 70% by default.
    Capability and cost each average Artificial Analysis and CursorBench (50/50 by default; both weights are sliders).

@@ -94,3 +94,15 @@ test('store: falls back to the sample and says so', () => {
   assert.match(describeData(l, new Date('2026-12-30T06:00:00Z')), /^SAMPLE data .* 7 days old$/);
   assert.equal(ageText('2026-12-23T06:00:00Z', new Date('2026-12-23T07:00:00Z')), 'today');
 });
+
+test('blend chart point: the same averages as the cards, relative to your model', async () => {
+  const { chartPoint, rank, DEFAULT_OPTIONS } = await import('../src/core/rank.ts');
+  const { SAMPLE_DATASET } = await import('../src/data/sample.ts');
+  const r = rank(SAMPLE_DATASET.models, SAMPLE_DATASET.models.find((m) => m.name === 'Claude Opus 5.5 · low')!, DEFAULT_OPTIONS);
+  const top = r.ranked[0]!;
+  const p = chartPoint(top.model, 'blend', r.baseline, DEFAULT_OPTIONS.aaWeight)!;
+  assert.ok(Math.abs(p.score - top.capability) < 1e-9);
+  assert.ok(Math.abs((1 - p.cost) * 100 - top.saving) < 1e-9);
+  assert.deepEqual(chartPoint(r.baseline, 'blend', r.baseline, 0.5), { score: 0, cost: 1 });
+  assert.equal(chartPoint({ ...top.model, cb: null }, 'blend', r.baseline, 0.5), null);
+});

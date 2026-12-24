@@ -61,7 +61,7 @@ Every comparison shows the change first and the raw values after it:
 
 | Filter | Choices | What it does |
 |---|---|---|
-| **Cost cap** | same · +10% · +25% · +50% · any, or `‹ ›` in 5% steps | The most extra cost per task you accept, on each benchmark |
+| **Cost cap** | same · +10% · +25% · +50% · any, or `‹ ›` in 5% steps | The most extra cost per task you accept. Ranking by both, it applies to the blended cost |
 | **Vendors** | A+O · Anthropic · OpenAI · All | Which vendors can be suggested |
 | **Rank by** | Both · AA · Cursor | Which benchmarks must agree |
 | **Min gain** | 0 · +3 · +5 · +10 pts | Ignore upgrades smaller than this |
@@ -99,7 +99,8 @@ The web app reads and writes the same file.
 
 - **◆ You** is your model. Click it to show its name.
 - Numbered badges are the top 3. Arrowheads point at the best pick from each vendor (Anthropic in orange, OpenAI in white).
-- The dashed line is your cost cap; hollow dots are over it.
+- **b** or the **Blend** tab plots what the ranking uses: capability and cost change against your model, averaged over both benchmarks.
+- The dashed line is your cost cap (on the Blend tab when ranking by both); hollow dots are over it.
 - **Tab** to the chart, then: **+/−** or the scroll wheel to zoom, arrows / **hjkl** / drag to pan, **f** to fit your
   options, **a/c** (or the AA / Cursor tabs) to switch benchmark. `[reset]` goes back.
 - Click a ranking row to highlight that model on the chart; click it again, or press **Enter**, to make it your model.
