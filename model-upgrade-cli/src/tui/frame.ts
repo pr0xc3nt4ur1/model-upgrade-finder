@@ -141,7 +141,7 @@ const KEYS: Record<string, [string, string][]> = {
   search: [['type', 'search'], ['↑↓', 'pick'], ['Enter', 'use'], ['Ctrl+S', 'save role'], ['Esc', 'leave'], ['Tab', 'panels'], ['?', 'help'], ['Ctrl+C', 'quit']],
   filters: [['↑↓', 'row'], ['←→', 'change'], ['/', 'search'], ['Tab', 'panels'], ['?', 'help'], ['q', 'quit']],
   table: [['↑↓', 'select'], ['Enter', 'use as mine'], ['x', 'all'], ['/', 'search'], ['Tab', 'panels'], ['?', 'help'], ['q', 'quit']],
-  chart: [['drag/hjkl', 'pan'], ['wheel +/-', 'zoom'], ['f', 'fit'], ['a/c/b', 'AA/Cursor/blend'], ['?', 'help'], ['q', 'quit']],
+  chart: [['drag/hjkl', 'pan'], ['wheel +/-', 'zoom'], ['f', 'fit'], ['b/a/c', 'blend/AA/Cursor'], ['?', 'help'], ['q', 'quit']],
 };
 
 function drawFooter(s: Screen, y: number, st: State, t: Theme, chartHidden: boolean) {
@@ -253,7 +253,7 @@ function drawHelp(s: Screen, t: Theme) {
     ['click a row', 'select it (shown on the chart) · click again or Enter: use as yours'],
     ['x', 'Ranking: show models that do not qualify, with the reason'],
     ['wheel  drag', 'scroll the table · zoom the chart at the pointer · drag to pan'],
-    ['a c b  + -  f  0', 'chart: AA / Cursor / blend, zoom, fit to top 6, reset'],
+    ['b a c  + -  f  0', 'chart: blend / AA / Cursor, zoom, fit to top 6, reset'],
     ['r', 'refresh data from the sources (needs network)'],
     ['q  Ctrl+C', 'quit'],
   ];

@@ -168,6 +168,11 @@ export function overCap(m: ModelRow, r: RankResult, k: SourceKey): boolean {
 /** What a chart can plot: one benchmark, or both blended with the Artificial Analysis vs CursorBench weight. */
 export type ChartKey = SourceKey | 'blend';
 
+/** The chart actually drawn: the blend needs your model on both benchmarks, otherwise show the one it has. */
+export function shownChart(k: ChartKey, base: ModelRow): ChartKey {
+  return k !== 'blend' || (base.aa && base.cb) ? k : base.cb ? 'cb' : 'aa';
+}
+
 /**
  * Where a model sits on a chart. On a benchmark: its score and cost per task.
  * On the blend, both relative to your model, with the same averages as the cards:

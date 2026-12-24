@@ -44,7 +44,7 @@ const SCENES: Scene[] = [
       { caption: 'Allow up to 25% more cost per task: the ranking updates instantly' },
       { click: '+25%', hold: 2200 },
       { caption: 'Switch the chart to CursorBench' },
-      { click: 'Cursor', on: 'Intelligence vs', nth: -1, hold: 2000 },
+      { click: 'Cursor', on: 'Blend', nth: -1, hold: 2000 },
       { caption: 'Type anywhere to check another model. Short forms work.' },
       { type: 'son 5.5 hi', hold: 1300 },
       { key: 'enter', hold: 2600 },

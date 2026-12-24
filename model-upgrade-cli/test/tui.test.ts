@@ -286,8 +286,8 @@ test('the chart panel keeps the same position and width whatever model, role or 
         const s = fresh(base);
         s.showAll = showAll;
         const ls = lines(s, w, h);
-        const row = ls.find((l) => /╭─ (AA|Cursor)/.test(l.slice(60)))!;
-        const x = row.search(/╭─ (AA|Cursor)/);
+        const row = ls.find((l) => /╭─ (Blend|AA|Cursor)/.test(l.slice(60)))!;
+        const x = row.search(/╭─ (Blend|AA|Cursor)/);
         spots.add(`${x}-${row.lastIndexOf('╮')}`);
       }
     }

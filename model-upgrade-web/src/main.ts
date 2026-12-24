@@ -1,6 +1,6 @@
 import { getData, postRefresh, postRole, type DataResponse } from './lib/api.ts';
 import type { Cap, ModelRow, RankResult, SourceKey } from './lib/core.ts';
-import { pct, rank, SAMPLE_DATASET, search } from './lib/core.ts';
+import { pct, rank, SAMPLE_DATASET, search, shownChart } from './lib/core.ts';
 import { createStore, type UiState } from './lib/state.ts';
 import { $, ageText, esc, fmtScore, readAt, SRC_SHORT, usd, VENDOR_COLOR, VENDOR_LABEL } from './lib/ui.ts';
 import { ChartView } from './views/chart.ts';
@@ -31,7 +31,8 @@ function render() {
   // Every toggle pill reflects the state it sets.
   for (const el of document.querySelectorAll<HTMLElement>('[data-set]')) {
     const key = el.dataset.set as keyof UiState;
-    el.setAttribute('aria-pressed', String(JSON.stringify(s[key]) === el.dataset.val));
+    const value = key === 'chart' ? shownChart(s.chart, r.baseline) : s[key];
+    el.setAttribute('aria-pressed', String(JSON.stringify(value) === el.dataset.val));
   }
 
   renderSidebar(s, r);

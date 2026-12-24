@@ -15,7 +15,7 @@ export interface UiState {
 }
 
 export const DEFAULT_UI: UiState = {
-  base: 'Claude Opus 5.5 · low', cap: 10, minGain: 0, rankBy: 'both', scope: 'AO', w: 70, ws: 50, chart: 'aa', showAll: false,
+  base: 'Claude Opus 5.5 · low', cap: 10, minGain: 0, rankBy: 'both', scope: 'AO', w: 70, ws: 50, chart: 'blend', showAll: false,
 };
 
 const KEY = 'model-upgrade-web:v1';
@@ -25,7 +25,7 @@ export function createStore() {
   let s: UiState = DEFAULT_UI;
   try {
     const raw = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-    if (raw && typeof raw === 'object') s = { ...DEFAULT_UI, ...raw };
+    if (raw && typeof raw === 'object') s = { ...DEFAULT_UI, ...raw, chart: DEFAULT_UI.chart }; // every visit starts on the blend
   } catch {
     /* ignore */
   }
