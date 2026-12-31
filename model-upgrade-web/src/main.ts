@@ -1,6 +1,8 @@
 import { getData, postRefresh, postRole, type DataResponse } from './lib/api.ts';
 import type { Cap, ModelRow, RankResult, SourceKey } from './lib/core.ts';
 import { pct, rank, SAMPLE_DATASET, search, shownChart } from './lib/core.ts';
+import { learnLabs } from './lib/labs.ts';
+import { tagField } from './lib/tags.ts';
 import { createStore, type UiState } from './lib/state.ts';
 import { $, ageText, esc, fmtScore, readAt, SRC_SHORT, usd, VENDOR_COLOR, VENDOR_LABEL } from './lib/ui.ts';
 import { ChartView } from './views/chart.ts';
@@ -13,6 +15,7 @@ const store = createStore();
 const chart = new ChartView();
 
 // ---------- ranking ----------
+const rankQuery = tagField($<HTMLInputElement>('#rank-q'), () => render());
 function baselineOf(s: UiState): ModelRow {
   const ms = data.dataset.models;
   return ms.find((m) => m.name === s.base) ?? ms.find((m) => m.name === DEFAULT_ROLES.orchestrator) ?? ms[0];
@@ -39,10 +42,11 @@ function render() {
   $('#top3-sub').innerHTML = podiumSub(r, s);
   $('#podium').innerHTML = podiumHtml(r);
   $('#best-line').innerHTML = bestLineHtml(r, s);
+  learnLabs(data.dataset.models);
   chart.update(data.dataset.models, r, s);
   $('#rank-sub').textContent = tableSub(r);
   $('#rest-count').textContent = `(${restCount(r)})`;
-  $('#rank-body').innerHTML = tableBody(r, s);
+  $('#rank-body').innerHTML = tableBody(r, s, rankQuery(), (n) => ($('#rank-qn').textContent = n));
   $('#value-th').title = `Value = ${s.w}% × capability gain + ${100 - s.w}% × cost saving`;
   $('#rank-foot').textContent = `Big number: change against your model. Small line: yours → theirs.${data.dataset.sample ? ' Sample figures; several are approximate.' : ''}`;
 }

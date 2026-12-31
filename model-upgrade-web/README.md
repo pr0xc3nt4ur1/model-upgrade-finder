@@ -70,11 +70,15 @@ When nothing qualifies, the 1st card says why and offers the smallest change tha
 
 <img src="../docs/media/web-chart.gif" alt="Zooming, panning, fitting and switching the chart to CursorBench" width="100%">
 
+**Labs and search.** The chips under the chart title show or hide an AI lab on the chart only (Shift-click shows only that lab); the ranking is unaffected. Type in the search field above them and press comma or Enter to add a tag, for example `gemini, opus high`: tags add up, and the words inside one tag must all match. Matches are ringed, everything else fades, and **Zoom to matches** frames them. Lab names come from Artificial Analysis, so they are complete only after a refresh.
+
 ### Full ranking
 
 The same order as the top 3, continued, with every number as a change plus the raw values, and a bar for the value
 score split into its capability and cost parts. **Also show the rest** lists the models that don't qualify, each with the
 reason (over the cap, scores lower, not in a benchmark…).
+
+The filter above the table takes the same comma-separated tags. With **Also show the rest**, every model with figures on both benchmarks is numbered and keeps its number while you filter.
 
 ### What every number means
 

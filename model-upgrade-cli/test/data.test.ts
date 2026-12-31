@@ -106,3 +106,12 @@ test('blend chart point: the same averages as the cards, relative to your model'
   assert.deepEqual(chartPoint(r.baseline, 'blend', r.baseline, 0.5), { score: 0, cost: 1 });
   assert.equal(chartPoint({ ...top.model, cb: null }, 'blend', r.baseline, 0.5), null);
 });
+
+test('AA page rows carry their own creator, and merge keeps it', () => {
+  const model = (name: string, lab: string, color: string) =>
+    `{"shortName":"${name}","intelligenceIndex":40,"intelligenceIndexCostPerTask":{"cost":{"total":1.5}},"creator":{"id":"x","slug":"x","name":"${lab}","logo":"/x.svg","color":"${color}"}}`;
+  const { rows } = parseAAHtml(model('GPT-6.1 Terra (low)', 'OpenAI', '#1f1f1f') + model('Claude Sonnet 5.6 (low)', 'Anthropic', '#cc785c'));
+  assert.deepEqual(rows.map((r) => r.lab), [{ name: 'OpenAI', color: '#1f1f1f' }, { name: 'Anthropic', color: '#cc785c' }]);
+  const { dataset } = merge(SAMPLE_DATASET, { aa: { source: 'aa', url: 'u', fetchedAt: '2026-12-31T00:00:00Z', rows, notes: [] } });
+  assert.equal(dataset.models.find((m) => m.name === 'GPT-6.1 Terra · low')?.lab?.name, 'OpenAI');
+});
