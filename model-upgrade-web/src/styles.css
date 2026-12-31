@@ -346,3 +346,5 @@ b, strong { font-weight: 600; }
 tr.group td { background: #f4f5f7; font-weight: 600; font-size: 12.5px; color: #5b6170; }
 mark { background: #ffe58a; padding: 0; border-radius: 2px; }
 
+.one-dot { display: inline-block; width: 11px; height: 11px; margin-right: 6px; border: 2.5px solid #6b7280; border-radius: 50%; box-sizing: border-box; vertical-align: -1px; }
+#one-legend[hidden] { display: none; }
