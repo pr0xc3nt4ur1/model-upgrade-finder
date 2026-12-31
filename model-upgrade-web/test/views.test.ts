@@ -48,8 +48,17 @@ describe('full ranking table', () => {
   });
   it('"Also show the rest" adds non-qualifying models with a reason', () => {
     const t = text(tableBody(r, { ...DEFAULT_UI, showAll: true }));
-    assert.match(t, /GPT-6\.1 Terra · max Not in Cursor/);
+    assert.match(t, /GPT-6\.1 Terra · max OpenAI · Not in Cursor/);
     assert.match(t, /Over cap \(blend /);
+  });
+  it('numbers every model with both benchmarks and keeps the number while filtering', () => {
+    const all = { ...DEFAULT_UI, showAll: true };
+    assert.match(text(tableBody(r, all)), /#8 Claude Opus 5\.6 · low/);
+    let label = '';
+    const only = text(tableBody(r, all, 'opus 5.6', (n) => (label = n)));
+    assert.match(only, /#8 Claude Opus 5\.6 · low/);
+    assert.ok(!/GPT/.test(only));
+    assert.match(label, /^\d+ matches$/);
   });
   it('escapes model names', () => {
     const evil = [...models, { name: '<img src=x onerror=alert(1)>', vendor: 'O' as const, aa: { score: 50, cost: 0.5 }, cb: { score: 51, cost: 0.8 } }];

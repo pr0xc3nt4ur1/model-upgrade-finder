@@ -8,10 +8,18 @@ export interface Reading {
   cost: number;
 }
 
+/** The company behind a model, with the colour Artificial Analysis gives it. */
+export interface Lab {
+  name: string;
+  color: string;
+}
+
 /** A model at one reasoning effort, e.g. "Claude Opus 5.5 · low". */
 export interface ModelRow {
   name: string;
   vendor: Vendor;
+  /** Absent until an Artificial Analysis read provides it. */
+  lab?: Lab;
   aa: Reading | null;
   cb: Reading | null;
 }

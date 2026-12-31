@@ -1,3 +1,4 @@
+import type { Lab } from '../types.ts';
 import type { Collected, Fetch, RawReading } from './types.ts';
 import { USER_AGENT } from './types.ts';
 
@@ -9,6 +10,16 @@ const num = (x: unknown): number | null => (typeof x === 'number' && Number.isFi
 
 /** Cents are too coarse for the cheapest models ($0.0048 per task would become $0.00). */
 const roundCost = (c: number) => (c >= 0.1 ? Math.round(c * 100) / 100 : Number(c.toPrecision(2)));
+
+/** The model's creator record, which follows its figures and comes before the next model's name. */
+function creatorAfter(text: string, from: number): Lab | undefined {
+  const next = text.indexOf('"shortName":"', from);
+  const segment = text.slice(from, next === -1 ? from + 15_000 : next);
+  const record = segment.match(/"creator":\{[^{}]*\}/)?.[0];
+  const name = record?.match(/"name":"([^"<>]{1,40})"/)?.[1];
+  const color = record?.match(/"color":"(#[0-9a-fA-F]{3,8})"/)?.[1];
+  return name && color ? { name, color } : undefined;
+}
 
 /** Looks up the first present field among several plausible names (the API schema is not pinned here). */
 function pick(o: Record<string, unknown> | undefined, keys: string[]): number | null {
@@ -69,7 +80,8 @@ export function parseAAHtml(html: string): { rows: RawReading[]; notes: string[]
     const score = [...after.matchAll(/"intelligenceIndex":([\d.]+)/g)].at(-1);
     if (!score || seen.has(nm[1])) continue;
     seen.add(nm[1]);
-    rows.push({ raw: nm[1], score: Math.round(parseFloat(score[1]) * 10) / 10, cost: roundCost(parseFloat(m[1])) });
+    const lab = creatorAfter(text, m.index!);
+    rows.push({ raw: nm[1], score: Math.round(parseFloat(score[1]) * 10) / 10, cost: roundCost(parseFloat(m[1])), ...(lab ? { lab } : {}) });
   }
   return { rows, notes: rows.length ? [] : ['AA page: no embedded model data found (layout may have changed); set AA_API_KEY to use the API'] };
 }

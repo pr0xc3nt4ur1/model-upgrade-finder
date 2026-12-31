@@ -30,7 +30,7 @@ export function merge(prev: Dataset, results: Partial<Record<SourceKey, Collecte
     const updated = new Set<string>();
     for (const r of c.rows) {
       const name = matched.get(r.raw);
-      if (name) { byName.get(name)![k] = { score: r.score, cost: r.cost }; updated.add(name); }
+      if (name) { Object.assign(byName.get(name)!, { [k]: { score: r.score, cost: r.cost } }, r.lab && { lab: r.lab }); updated.add(name); }
     }
     // Names the catalog does not know: add them as new models when they read cleanly as "model + effort".
     // Ambiguous names are never added (they might be a known model under another spelling).
@@ -43,11 +43,11 @@ export function merge(prev: Dataset, results: Partial<Record<SourceKey, Collecte
       const hit = index.lookup(name);
       if ('name' in hit) {
         // Another spelling of a model added earlier in this refresh: first reading wins.
-        if (!updated.has(hit.name)) { byName.get(hit.name)![k] = { score: r.score, cost: r.cost }; updated.add(hit.name); }
+        if (!updated.has(hit.name)) { Object.assign(byName.get(hit.name)!, { [k]: { score: r.score, cost: r.cost } }, r.lab && { lab: r.lab }); updated.add(hit.name); }
         continue;
       }
       if (byName.has(name)) { unmatched.push(u); continue; }
-      const row = { name, vendor: inferVendor(name), aa: null, cb: null, [k]: { score: r.score, cost: r.cost } };
+      const row = { name, vendor: inferVendor(name), aa: null, cb: null, [k]: { score: r.score, cost: r.cost }, ...(r.lab ? { lab: r.lab } : {}) };
       models.push(row);
       byName.set(name, row);
       index.add(name);
