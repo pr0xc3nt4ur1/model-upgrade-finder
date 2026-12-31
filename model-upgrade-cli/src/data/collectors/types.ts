@@ -1,10 +1,11 @@
-import type { SourceKey } from '../types.ts';
+import type { Lab, SourceKey } from '../types.ts';
 
 export interface RawReading {
   /** Name exactly as the source writes it. */
   raw: string;
   score: number;
   cost: number;
+  lab?: Lab;
 }
 
 export interface Collected {

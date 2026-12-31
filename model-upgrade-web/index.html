@@ -109,11 +109,14 @@
                 <button class="pill" type="button" data-set="chart" data-val='"cb"'>CursorBench</button>
               </div>
             </div>
+            <div class="find">
+              <div class="tags"><input id="chart-q" type="text" autocomplete="off" spellcheck="false" placeholder="Find on the chart. Separate several with commas: gemini, opus high, muse" aria-label="Find a model or lab on the chart" /></div>
+              <span id="chart-qn" class="muted-sm" aria-live="polite"></span>
+              <button id="chart-zm" class="tool" type="button" hidden>Zoom to matches</button>
+            </div>
+            <div id="labs" class="labs" role="group" aria-label="Labs shown on the chart"></div>
             <div class="chart-bar">
               <div class="legend">
-                <span><i class="dot" style="background:#cc785c"></i>Anthropic</span>
-                <span><i class="dot" style="background:#16181d"></i>OpenAI</span>
-                <span><i class="dot" style="background:#b8bcc4"></i>Others</span>
                 <span><i class="you-pill">You</i>Your model</span>
                 <span><i class="rank-dot">1</i>Rank</span>
                 <span id="cap-legend"><i class="cap-key"></i>Over your cost cap</span>
@@ -145,6 +148,10 @@
               <button class="pill" type="button" data-set="showAll" data-val="false">Ranked only</button>
               <button class="pill" type="button" data-set="showAll" data-val="true">Also show the rest <span id="rest-count"></span></button>
             </div>
+          </div>
+          <div class="find">
+            <div class="tags"><input id="rank-q" type="text" autocomplete="off" spellcheck="false" placeholder="Filter by model name. Separate several with commas: gemini, terra, sonnet high" aria-label="Filter the ranking by model name" /></div>
+            <span id="rank-qn" class="muted-sm" aria-live="polite"></span>
           </div>
           <div class="table-wrap">
             <table class="t">

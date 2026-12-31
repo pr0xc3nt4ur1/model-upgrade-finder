@@ -1,6 +1,8 @@
+import { tagField } from '../lib/tags.ts';
 import type { ChartKey, Entry, ModelRow, RankResult, Unranked } from '../lib/core.ts';
 import { chartPoint, inScope, overCap, pct, shownChart, shortName } from '../lib/core.ts';
 import type { UiState } from '../lib/state.ts';
+import { FIRST_LABS, labColor, labOf, matches, terms } from '../lib/labs.ts';
 import { $, ACC, esc, fmtScore, reasonText, usd, VENDOR_COLOR } from '../lib/ui.ts';
 
 /** x in log10(cost), y in score. */
@@ -68,6 +70,60 @@ export class ChartView {
   private fakeFs = false;
   private drag: { px: number; py: number; v: View } | null = null;
   private hoverName: string | null = null;
+  private query = '';
+  private zoomedToMatches = false;
+  private moreLabs = false;
+  private labChoice = new Map<string, boolean>();
+  private scope = '';
+
+  /** A chip click wins; otherwise the vendor buttons above the top 3 decide, as they do today. */
+  private labOn(m: ModelRow) {
+    return this.labChoice.get(labOf(m)) ?? inScope(this.s!.scope, m.vendor);
+  }
+
+  /** A search also reveals matches the vendor scope hides, but never a lab you switched off yourself. */
+  private onChart(m: ModelRow, t: string[][]) {
+    return this.labOn(m) || (t.length > 0 && !this.labChoice.has(labOf(m)) && matches(`${m.name} ${labOf(m)}`, t));
+  }
+
+  private renderLabs() {
+    const by = new Map<string, ModelRow[]>();
+    for (const m of this.models) if (this.at(m)) by.set(labOf(m), [...(by.get(labOf(m)) ?? []), m]);
+    const rest = [...by.keys()].filter((l) => !FIRST_LABS.includes(l)).sort((a, b) => by.get(b)!.length - by.get(a)!.length);
+    const show = [...FIRST_LABS.filter((l) => by.has(l)), ...(this.moreLabs ? rest : [])];
+    const html = show.map((l) => {
+      const on = this.labOn(by.get(l)![0]);
+      return `<button type="button" class="lab${on ? '' : ' off'}" style="--c:${labColor(by.get(l)![0])}" data-lab="${esc(l)}" aria-pressed="${on}" title="Click to show or hide. Shift-click to show only this lab."><i></i>${esc(l)} <small>${by.get(l)!.length}</small></button>`;
+    }).join('');
+    $('#labs').innerHTML = html
+      + `<button type="button" class="lab-link" data-labs="more">${this.moreLabs ? 'Fewer labs ▴' : `+${rest.length} more labs ▾`}</button>`
+      + `<button type="button" class="lab-link" data-labs="all">Show all labs</button>`;
+  }
+
+  private onLab(e: MouseEvent) {
+    const b = (e.target as Element).closest<HTMLElement>('button');
+    if (!b) return;
+    const all = [...new Set(this.models.map(labOf))];
+    if (b.dataset.labs === 'more') this.moreLabs = !this.moreLabs;
+    else if (b.dataset.labs === 'all') all.forEach((l) => this.labChoice.set(l, true));
+    else if (e.shiftKey) all.forEach((l) => this.labChoice.set(l, l === b.dataset.lab));
+    else this.labChoice.set(b.dataset.lab!, b.getAttribute('aria-pressed') !== 'true');
+    this.renderLabs();
+    this.draw();
+  }
+
+  private zoomToMatches() {
+    if (this.zoomedToMatches) {
+      this.view = null;
+    } else {
+      const t = terms(this.query);
+      const set = [this.result!.baseline, ...this.models.filter((m) => this.onChart(m, t) && matches(`${m.name} ${labOf(m)}`, t))].filter((m) => this.at(m));
+      const lx = set.map((m) => Math.log10(this.at(m)!.cost)), ly = set.map((m) => this.at(m)!.score);
+      this.view = clampView({ x0: Math.min(...lx) - 0.15, x1: Math.max(...lx) + 0.15, y0: Math.min(...ly) - 8, y1: Math.max(...ly) + 8 }, this.F);
+    }
+    this.zoomedToMatches = !this.zoomedToMatches;
+    this.draw();
+  }
 
   constructor() {
     new ResizeObserver(([e]) => {
@@ -141,6 +197,15 @@ export class ChartView {
       }
     });
     this.syncFsButton();
+
+    $('#labs').addEventListener('click', (e) => this.onLab(e as MouseEvent));
+    const query = tagField($<HTMLInputElement>('#chart-q'), () => {
+      this.query = query();
+      if (this.zoomedToMatches) this.view = null;
+      this.zoomedToMatches = false;
+      this.draw();
+    });
+    $('#chart-zm').addEventListener('click', () => this.zoomToMatches());
   }
 
   update(models: ModelRow[], result: RankResult, ui: UiState) {
@@ -156,6 +221,9 @@ export class ChartView {
     this.models = models;
     this.result = result;
     this.s = s;
+    if (this.scope !== s.scope) this.labChoice.clear();
+    this.scope = s.scope;
+    this.renderLabs();
     this.draw();
   }
 
@@ -300,15 +368,19 @@ export class ChartView {
     const hasCap = capCost !== null && capCost !== Infinity;
     const over = (m: ModelRow) => overCap(m, r, k === 'blend' ? (r.effectiveRank === 'cb' ? 'cb' : 'aa') : k);
     const at = (m: ModelRow) => this.at(m);
-    const shown = this.models.filter((m) => at(m) && m.name !== b.name && inScope(s.scope, m.vendor));
+    const t = terms(this.query);
+    const shown = this.models.filter((m) => at(m) && m.name !== b.name && this.onChart(m, t));
+    const found = t.length ? shown.filter((m) => matches(`${m.name} ${labOf(m)}`, t)) : [];
+    const hit = new Set(found.map((m) => m.name));
     const inView = (m: ModelRow) => {
       const lx = Math.log10(at(m)!.cost), y = at(m)!.score;
       return lx >= V.x0 && lx <= V.x1 && y >= V.y0 && y <= V.y1;
     };
-    const top3 = r.ranked.slice(0, 3).filter((e) => at(e.model));
+    const top3 = t.length ? [] : r.ranked.slice(0, 3).filter((e) => at(e.model) && this.labOn(e.model));
     const top3Names = new Set(top3.map((e) => e.model.name));
     const visible = shown.filter(inView);
-    const labels = visible.length <= 14 ? visible.filter((m) => !top3Names.has(m.name)) : [];
+    const lit = found.filter(inView);
+    const labels = t.length ? (lit.length <= 20 ? lit : []) : visible.length <= 14 ? visible.filter((m) => !top3Names.has(m.name)) : [];
 
     const out: string[] = [];
     out.push(`<defs><clipPath id="plot-clip"><rect x="${M.l}" y="${M.t}" width="${pw}" height="${ph}"/></clipPath>`);
@@ -357,19 +429,41 @@ export class ChartView {
 
     for (const m of shown) {
       const hov = this.hoverName === m.name;
-      out.push(`<circle data-name="${esc(m.name)}" cx="${X(at(m)!.cost)}" cy="${Y(at(m)!.score)}" r="${hov ? 8 : 6}" fill="${VENDOR_COLOR[m.vendor]}" stroke="#fff" stroke-width="1.5" opacity="${over(m) ? 0.25 : 1}"/>`);
+      const on = hit.has(m.name);
+      const opacity = t.length ? (on ? 1 : 0.08) : over(m) ? 0.25 : 1;
+      out.push(`<circle class="pt" data-name="${esc(m.name)}" cx="${X(at(m)!.cost)}" cy="${Y(at(m)!.score)}" r="${hov || on ? 8 : 6}" fill="${labColor(m)}" stroke="#fff" stroke-width="1.5" opacity="${opacity}"/>`);
+      if (on) out.push(`<circle class="ring" cx="${X(at(m)!.cost)}" cy="${Y(at(m)!.score)}" r="13" pointer-events="none"/>`);
     }
-    for (const m of labels) {
-      const x = X(at(m)!.cost), y = Y(at(m)!.score);
-      const left = x > M.l + pw - 140;
-      out.push(`<text x="${left ? x - 10 : x + 10}" y="${y + 4}" text-anchor="${left ? 'end' : 'start'}" class="pt-label">${esc(shortName(m.name))}</text>`);
+    // A label sits right beside its own dot or not at all (hover still names it), so it can't be misread.
+    type Box = { l: number; r: number; t: number; b: number };
+    const box = (cx: number, cy: number, hw: number, hh: number): Box => ({ l: cx - hw, r: cx + hw, t: cy - hh, b: cy + hh });
+    const used: Box[] = [...lit, ...(bR ? [r.baseline] : [])].filter((m) => at(m)).map((m) => box(X(at(m)!.cost), Y(at(m)!.score), 8, 8));
+    if (bR) used.push(box(X(bR.cost), Y(bR.score) + 33, 90, 14));
+    for (const m of [...labels].sort((p, q) => Y(at(p)!.score) - Y(at(q)!.score))) {
+      const x = X(at(m)!.cost);
+      const y = Y(at(m)!.score);
+      const text = shortName(m.name);
+      const w = text.length * 6.2;
+      const spots: [number, number, 'start' | 'end' | 'middle'][] = [
+        [x + 15, y + 4, 'start'], [x - 15, y + 4, 'end'], [x, y - 17, 'middle'], [x, y + 25, 'middle'],
+        [x + 11, y - 10, 'start'], [x - 11, y - 10, 'end'], [x + 11, y + 18, 'start'], [x - 11, y + 18, 'end'],
+      ];
+      for (const [tx, ty, anchor] of spots) {
+        const l = anchor === 'start' ? tx : anchor === 'end' ? tx - w : tx - w / 2;
+        const b: Box = { l, r: l + w, t: ty - 9, b: ty + 2 };
+        if (b.l < M.l || b.r > M.l + pw || b.t < M.t || b.b > M.t + ph) continue;
+        if (used.some((u) => b.l < u.r && u.l < b.r && b.t < u.b && u.t < b.b)) continue;
+        used.push(b);
+        out.push(`<text x="${tx}" y="${ty}" text-anchor="${anchor}" class="pt-label">${esc(text)}</text>`);
+        break;
+      }
     }
 
     // Arrows from your model to the best Anthropic and best OpenAI pick.
     const bx = bR ? X(bR.cost) : 0, by = bR ? Y(bR.score) : 0;
     if (bR) {
       for (const v of ['A', 'O'] as const) {
-        const e = r.ranked.find((x) => x.model.vendor === v && at(x.model));
+        const e = t.length ? undefined : r.ranked.find((x) => x.model.vendor === v && at(x.model) && this.labOn(x.model));
         if (!e) continue;
         const tx = X(at(e.model)!.cost), ty = Y(at(e.model)!.score);
         const dx = tx - bx, dy = ty - by, len = Math.hypot(dx, dy) || 1;
@@ -383,7 +477,7 @@ export class ChartView {
       const x = X(at(e.model)!.cost), y = Y(at(e.model)!.score);
       out.push(`<g data-name="${esc(e.model.name)}">
         <circle cx="${x}" cy="${y}" r="14" fill="${ACC}" opacity="0.15"/>
-        <circle cx="${x}" cy="${y}" r="7" fill="${VENDOR_COLOR[e.model.vendor]}" stroke="#fff" stroke-width="2"/>
+        <circle cx="${x}" cy="${y}" r="7" fill="${labColor(e.model)}" stroke="#fff" stroke-width="2"/>
         <circle cx="${x + 15}" cy="${y - 15}" r="10" fill="${ACC}" stroke="#fff" stroke-width="2"/>
         <text x="${x + 15}" y="${y - 11}" text-anchor="middle" class="rank-num">${e.rank}</text>
       </g>`);
@@ -417,6 +511,10 @@ export class ChartView {
     );
     this.svg.innerHTML = out.join('');
 
+    $('#chart-qn').textContent = t.length ? `${found.length} ${found.length === 1 ? 'match' : 'matches'}` : '';
+    const zm = $<HTMLButtonElement>('#chart-zm');
+    zm.hidden = !found.length;
+    zm.textContent = this.zoomedToMatches ? 'Show whole chart' : 'Zoom to matches';
     this.note.hidden = !!bR;
     if (!bR)
       this.note.textContent =
