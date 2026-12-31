@@ -1,6 +1,6 @@
 import { tagField } from '../lib/tags.ts';
 import type { ChartKey, Entry, ModelRow, RankResult, Unranked } from '../lib/core.ts';
-import { chartPoint, inScope, overCap, pct, shownChart, shortName } from '../lib/core.ts';
+import { chartPoint, delta, inScope, overCap, pct, shownChart, shortName } from '../lib/core.ts';
 import type { UiState } from '../lib/state.ts';
 import { FIRST_LABS, labColor, labOf, matches, terms } from '../lib/labs.ts';
 import { $, ACC, esc, fmtScore, reasonText, usd, VENDOR_COLOR } from '../lib/ui.ts';
@@ -49,6 +49,17 @@ const FS_ICON = (on: boolean) =>
     on ? 'M5 1v4H1M9 1v4h4M5 13V9H1M9 13V9h4' : 'M1 5V1h4M13 5V1H9M1 9v4h4M13 9v4H9'
   }"/></svg>`;
 
+/** chartPoint, plus: on the Blend, a model with one benchmark is placed by that one and marked `only`. */
+export function plotPoint(m: ModelRow, k: UiState['chart'], base: ModelRow, aaWeight: number): { score: number; cost: number; only?: 'aa' | 'cb' } | null {
+  const p = chartPoint(m, k, base, aaWeight);
+  if (p || k !== 'blend') return p;
+  for (const only of ['aa', 'cb'] as const) {
+    const d = delta(m, base, only);
+    if (d) return { score: d.gainPct, cost: 1 + d.costPct / 100, only };
+  }
+  return null;
+}
+
 export class ChartView {
   private frame = $<HTMLDivElement>('#chart-frame');
   private box = $<HTMLDivElement>('#chart-box');
@@ -73,6 +84,7 @@ export class ChartView {
   private query = '';
   private zoomedToMatches = false;
   private moreLabs = false;
+  private labsHtml = '';
   private labChoice = new Map<string, boolean>();
   private scope = '';
 
@@ -88,16 +100,19 @@ export class ChartView {
 
   private renderLabs() {
     const by = new Map<string, ModelRow[]>();
-    for (const m of this.models) if (this.at(m)) by.set(labOf(m), [...(by.get(labOf(m)) ?? []), m]);
+    for (const m of this.models) if (m.aa || m.cb) by.set(labOf(m), [...(by.get(labOf(m)) ?? []), m]);
+    const dots = (l: string) => by.get(l)!.filter((m) => this.at(m)).length;
     const rest = [...by.keys()].filter((l) => !FIRST_LABS.includes(l)).sort((a, b) => by.get(b)!.length - by.get(a)!.length);
     const show = [...FIRST_LABS.filter((l) => by.has(l)), ...(this.moreLabs ? rest : [])];
     const html = show.map((l) => {
       const on = this.labOn(by.get(l)![0]);
-      return `<button type="button" class="lab${on ? '' : ' off'}" style="--c:${labColor(by.get(l)![0])}" data-lab="${esc(l)}" aria-pressed="${on}" title="Click to show or hide. Shift-click to show only this lab."><i></i>${esc(l)} <small>${by.get(l)!.length}</small></button>`;
+      return `<button type="button" class="lab${on ? '' : ' off'}" style="--c:${labColor(by.get(l)![0])}" data-lab="${esc(l)}" aria-pressed="${on}" title="Click to show or hide. Shift-click to show only this lab."><i></i>${esc(l)} <small>${dots(l)}</small></button>`;
     }).join('');
-    $('#labs').innerHTML = html
+    const next = html
       + `<button type="button" class="lab-link" data-labs="more">${this.moreLabs ? 'Fewer labs ▴' : `+${rest.length} more labs ▾`}</button>`
       + `<button type="button" class="lab-link" data-labs="all">Show all labs</button>`;
+    // Rebuilding unchanged chips on every refresh would swallow a click that is in progress.
+    if (next !== this.labsHtml) $('#labs').innerHTML = this.labsHtml = next;
   }
 
   private onLab(e: MouseEvent) {
@@ -105,7 +120,10 @@ export class ChartView {
     if (!b) return;
     const all = [...new Set(this.models.map(labOf))];
     if (b.dataset.labs === 'more') this.moreLabs = !this.moreLabs;
-    else if (b.dataset.labs === 'all') all.forEach((l) => this.labChoice.set(l, true));
+    else if (b.dataset.labs === 'all') {
+      all.forEach((l) => this.labChoice.set(l, true));
+      this.moreLabs = true;
+    }
     else if (e.shiftKey) all.forEach((l) => this.labChoice.set(l, l === b.dataset.lab));
     else this.labChoice.set(b.dataset.lab!, b.getAttribute('aria-pressed') !== 'true');
     this.renderLabs();
@@ -216,7 +234,7 @@ export class ChartView {
     if (key !== this.key) {
       this.key = key;
       this.view = null;
-      this.F = fullView(models.map((m) => chartPoint(m, s.chart, result.baseline, result.options.aaWeight)), s.chart);
+      this.F = fullView(models.map((m) => plotPoint(m, s.chart, result.baseline, result.options.aaWeight)), s.chart);
     }
     this.models = models;
     this.result = result;
@@ -228,8 +246,8 @@ export class ChartView {
   }
 
   /** Where a model sits on the current chart (null = it has no data there). */
-  private at(m: ModelRow): Point | null {
-    return chartPoint(m, this.s!.chart, this.result!.baseline, this.result!.options.aaWeight);
+  private at(m: ModelRow) {
+    return plotPoint(m, this.s!.chart, this.result!.baseline, this.result!.options.aaWeight);
   }
 
   private get big() {
@@ -319,7 +337,10 @@ export class ChartView {
     let line: string;
     if (k === 'blend') {
       const cost = (src: 'aa' | 'cb') => changeLabel((m[src]!.cost / r.baseline[src]!.cost - 1) * 100);
-      line = `Blend: capability ${changeLabel(p.score)} · cost ${changeLabel((p.cost - 1) * 100)}</span><span class="tip-muted">Cost on AA ${cost('aa')} · on Cursor ${cost('cb')}`;
+      const change = `capability ${changeLabel(p.score)} · cost ${changeLabel((p.cost - 1) * 100)}`;
+      line = p.only
+        ? `Only on ${p.only === 'aa' ? 'Artificial Analysis' : 'CursorBench'}: ${change}`
+        : `Blend: ${change}</span><span class="tip-muted">Cost on AA ${cost('aa')} · on Cursor ${cost('cb')}`;
     } else {
       const score = k === 'aa' ? `Intelligence Index ${fmtScore(k, p.score)}` : `${fmtScore(k, p.score)} solved`;
       line = `${score} · ${usd(p.cost)} per task`;
@@ -430,8 +451,11 @@ export class ChartView {
     for (const m of shown) {
       const hov = this.hoverName === m.name;
       const on = hit.has(m.name);
-      const opacity = t.length ? (on ? 1 : 0.08) : over(m) ? 0.25 : 1;
-      out.push(`<circle class="pt" data-name="${esc(m.name)}" cx="${X(at(m)!.cost)}" cy="${Y(at(m)!.score)}" r="${hov || on ? 8 : 6}" fill="${labColor(m)}" stroke="#fff" stroke-width="1.5" opacity="${opacity}"/>`);
+      const p = at(m)!;
+      const dim = p.only ? hasCap && p.cost > capCost! : over(m);
+      const opacity = t.length ? (on ? 1 : 0.08) : dim ? 0.25 : 1;
+      const paint = p.only ? `fill="#fff" stroke="${labColor(m)}" stroke-width="2.5"` : `fill="${labColor(m)}" stroke="#fff" stroke-width="1.5"`;
+      out.push(`<circle class="pt" data-name="${esc(m.name)}" cx="${X(at(m)!.cost)}" cy="${Y(at(m)!.score)}" r="${hov || on ? 8 : 6}" ${paint} opacity="${opacity}"/>`);
       if (on) out.push(`<circle class="ring" cx="${X(at(m)!.cost)}" cy="${Y(at(m)!.score)}" r="13" pointer-events="none"/>`);
     }
     // A label sits right beside its own dot or not at all (hover still names it), so it can't be misread.
@@ -515,6 +539,7 @@ export class ChartView {
     const zm = $<HTMLButtonElement>('#chart-zm');
     zm.hidden = !found.length;
     zm.textContent = this.zoomedToMatches ? 'Show whole chart' : 'Zoom to matches';
+    $('#one-legend').hidden = k !== 'blend';
     this.note.hidden = !!bR;
     if (!bR)
       this.note.textContent =
