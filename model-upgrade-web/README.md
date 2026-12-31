@@ -70,7 +70,7 @@ When nothing qualifies, the 1st card says why and offers the smallest change tha
 
 <img src="../docs/media/web-chart.gif" alt="Zooming, panning, fitting and switching the chart to CursorBench" width="100%">
 
-**Labs and search.** The chips under the chart title show or hide an AI lab on the chart only (Shift-click shows only that lab); the ranking is unaffected. Type in the search field above them and press comma or Enter to add a tag, for example `gemini, opus high`: tags add up, and the words inside one tag must all match. Matches are ringed, everything else fades, and **Zoom to matches** frames them. Every lab in the data has a chip. On the Blend tab a model with figures on only one benchmark is drawn as a hollow dot, placed by that benchmark, and is not ranked. Lab names come from Artificial Analysis, so they are complete only after a refresh. Models that site has not scored, or gives no cost per task for, cannot be placed on the chart and are left out.
+**Labs and search.** The chips under the chart title show or hide an AI lab on the chart only (Shift-click shows only that lab); the ranking is unaffected. Type in the search field above them and press comma or Enter to add a tag, for example `gemini, opus high`: tags add up, and the words inside one tag must all match. Matches are ringed, everything else fades, and **Zoom to matches** frames them. Lab names come from Artificial Analysis, so they are complete only after a refresh.
 
 ### Full ranking
 
