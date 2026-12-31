@@ -2,7 +2,7 @@
 
 Jira: N/A
 Date: 2026-12-31
-Status: Approved
+Status: Implemented 2026-12-31 — historical snapshot, not maintained
 Last reviewed: 2026-12-31
 
 ## Problem
@@ -28,6 +28,8 @@ Artificial Analysis and CursorBench tabs, zoom, Fit to my options, Show all, Ful
   on the current chart are listed, each with its model count.
 - The chips affect the chart only. The top 3 and the ranking do not change.
 - Until a chip is clicked, visibility follows the vendor scope buttons. Changing the scope resets the chips.
+- A search also reveals matching models that only the vendor scope hides. A lab switched off with its chip
+  stays hidden.
 
 ### Search fields
 
@@ -72,8 +74,8 @@ needed for a position.
 
 ## Risks & Open Questions
 
-- Needs spike: how an Artificial Analysis creator record links to each model in the page data. The mockup
-  guessed labs from model names.
+- Resolved: each model record in the Artificial Analysis page data is followed by its creator record (name and
+  colour). Models listed only on CursorBench take the lab of their family name.
 - Deferred: the dataset schema gains an optional field, so cached datasets without it must still load.
 
 ## Testing
